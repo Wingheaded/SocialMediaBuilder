@@ -1,0 +1,7 @@
+{
+  "name": "LinkedIn Traços Interiores V3",
+  "description": "Crie publicações de LinkedIn reflexivas e centradas no ser humano, inspiradas em insights de design, arquitetura e liderança. Analise texto, voz, URLs ou documentos para gerar reflexões no estilo autêntico de Paulo André, prontas para partilhar.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
