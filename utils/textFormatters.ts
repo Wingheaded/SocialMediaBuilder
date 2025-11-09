@@ -1,9 +1,4 @@
-const brandLinks: { [key: string]: string } = {
-    'Vibia': 'https://vibia.com/en/int',
-    'Kettal': 'https://www.kettal.com/living/en/',
-    'Ecocero': 'https://ecocero.com/en/',
-    'Greenarea': 'https://greenarea.es/en/home-en/',
-};
+import { brandConfig } from "../config/brandConfig";
 
 /**
  * Scans the text for brand names and appends a formatted list of their URLs if found.
@@ -14,7 +9,7 @@ export const appendBrandLinks = (text: string): string => {
     if (!text) return '';
 
     const mentionedBrands = new Set<string>();
-    const brandKeys = Object.keys(brandLinks);
+    const brandKeys = Object.keys(brandConfig.partnerBrands);
 
     brandKeys.forEach(brand => {
         // Use a case-insensitive regex with word boundaries to find the brand name
@@ -30,7 +25,7 @@ export const appendBrandLinks = (text: string): string => {
 
     let appendedText = '\n\n---\n\nFontes Mencionadas:\n';
     mentionedBrands.forEach(brand => {
-        appendedText += `• ${brand}: ${brandLinks[brand]}\n`;
+        appendedText += `• ${brand}: ${brandConfig.partnerBrands[brand]}\n`;
     });
 
     return text.trim() + appendedText;

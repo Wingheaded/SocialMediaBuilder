@@ -1,51 +1,52 @@
+
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { InputType } from '../types';
-import { TextIcon, MicrophoneIcon, LinkIcon, UploadIcon } from './icons';
+import { InputType, StrategicGoal } from '../types';
+import { TextIcon, MicrophoneIcon, LinkIcon, UploadIcon, ImageIcon } from './icons';
 
-// Set worker source for pdf.js
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs`;
 
 interface InputAreaProps {
-  onGenerate: (inputText: string, inputType: InputType) => void;
+  onGenerate: (inputText: string, inputType: InputType, uploadedImageBase64?: string, source?: undefined, ctaLink?: string) => void;
   onGenerateInspiration: () => void;
   isLoading: boolean;
   generateImage: boolean;
   onToggleGenerateImage: (checked: boolean) => void;
+  enableWebSearch: boolean;
+  onToggleWebSearch: (checked: boolean) => void;
+  strategicGoal: StrategicGoal;
+  ctaLink: string;
+  onCtaLinkChange: (value: string) => void;
+  uploadedImage: string | null;
+  onUploadedImageChange: (image: string | null) => void;
 }
 
-const iconMap: Record<InputType, React.ReactNode> = {
+const inputIconMap: Record<InputType, React.ReactNode> = {
   [InputType.TEXT]: <TextIcon />,
   [InputType.VOICE]: <MicrophoneIcon />,
   [InputType.URL]: <LinkIcon />,
   [InputType.FILE]: <UploadIcon />,
 };
 
-// Add minimal types for Web Speech API to resolve TypeScript errors.
 interface SpeechRecognitionAlternative {
   readonly transcript: string;
 }
-
 interface SpeechRecognitionResult {
   readonly [index: number]: SpeechRecognitionAlternative;
   readonly length: number;
   readonly isFinal: boolean;
 }
-
 interface SpeechRecognitionResultList {
   readonly [index: number]: SpeechRecognitionResult;
   readonly length: number;
 }
-
 interface SpeechRecognitionEvent extends Event {
   readonly resultIndex: number;
   readonly results: SpeechRecognitionResultList;
 }
-
 interface SpeechRecognitionErrorEvent extends Event {
   readonly error: string;
 }
-
 interface SpeechRecognition extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
@@ -56,13 +57,10 @@ interface SpeechRecognition extends EventTarget {
   start(): void;
   stop(): void;
 }
-
 declare var SpeechRecognition: {
   prototype: SpeechRecognition;
   new(): SpeechRecognition;
 };
-
-// Define SpeechRecognition types for browsers that use webkit prefix
 declare global {
   interface Window {
     SpeechRecognition: typeof SpeechRecognition;
@@ -70,7 +68,21 @@ declare global {
   }
 }
 
-export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, onGenerateInspiration, isLoading, generateImage, onToggleGenerateImage }) => {
+
+export const InputArea: React.FC<InputAreaProps> = ({ 
+    onGenerate, 
+    onGenerateInspiration, 
+    isLoading, 
+    generateImage, 
+    onToggleGenerateImage,
+    enableWebSearch,
+    onToggleWebSearch,
+    strategicGoal,
+    ctaLink,
+    onCtaLinkChange,
+    uploadedImage,
+    onUploadedImageChange,
+}) => {
   const [activeInput, setActiveInput] = useState<InputType>(InputType.TEXT);
   const [inputValue, setInputValue] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -78,6 +90,27 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, onGenerateInsp
   const [fileProcessingMessage, setFileProcessingMessage] = useState<string | null>(null);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const [finalTranscript, setFinalTranscript] = useState<string>('');
+
+  useEffect(() => {
+    if (strategicGoal !== 'leadGeneration') {
+      onCtaLinkChange('');
+    }
+  }, [strategicGoal, onCtaLinkChange]);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            onUploadedImageChange(event.target?.result as string);
+        };
+        reader.readAsDataURL(file);
+    } else {
+        onUploadedImageChange(null);
+    }
+    e.target.value = '';
+  };
 
   useEffect(() => {
     const supported = 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
@@ -96,12 +129,19 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, onGenerateInsp
   }, []);
 
   useEffect(() => {
-    // Cleanup on unmount
     return () => {
       stopRecognition();
     };
   }, [stopRecognition]);
   
+  // Decouple generation from API event via useEffect
+  useEffect(() => {
+      if (finalTranscript.trim()) {
+          onGenerate(finalTranscript, InputType.VOICE, uploadedImage, undefined, ctaLink);
+          setFinalTranscript(''); // Reset after triggering
+      }
+  }, [finalTranscript, onGenerate, uploadedImage, ctaLink]);
+
   const handleToggleRecording = useCallback(() => {
     if (isRecording) {
       stopRecognition();
@@ -114,88 +154,78 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, onGenerateInsp
     }
     
     setSpeechError(null);
-    setInputValue(''); 
     
     try {
-      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const recognition = new SpeechRecognitionAPI();
-      recognition.lang = 'pt-PT';
-      recognition.interimResults = false;
-      recognition.continuous = false; // Let browser handle end of speech
-      recognitionRef.current = recognition;
-
-      recognition.onresult = (event: SpeechRecognitionEvent) => {
-        const transcript = event.results[0][0].transcript;
-        setInputValue(transcript);
-      };
-
-      recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-        console.error('Speech recognition error:', event.error);
-        if (event.error === 'network') {
-          setSpeechError('Erro de rede. A ligação ao serviço de voz falhou.');
-        } else if (event.error === 'no-speech') {
-          setSpeechError('Não foi detetada fala. Por favor, tente novamente.');
-        } else if (event.error === 'audio-capture') {
-          setSpeechError('Não foi possível aceder ao microfone.');
-        } else {
-          setSpeechError('Ocorreu um erro inesperado na gravação.');
-        }
-        // onend will be called automatically by the browser, which will clean up
-      };
-
-      recognition.onend = () => {
-        setIsRecording(false);
-        recognitionRef.current = null;
-      };
-
-      recognition.start();
-      setIsRecording(true);
-
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognitionAPI();
+        recognition.lang = 'pt-PT';
+        recognition.interimResults = false;
+        recognition.continuous = false; // Let browser handle end of speech
+        recognitionRef.current = recognition;
+    
+        recognition.onresult = (event: SpeechRecognitionEvent) => {
+          const transcript = event.results[0][0].transcript;
+          setFinalTranscript(transcript); // Set transcript to state instead of calling generate directly
+        };
+    
+        recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+          console.error('Speech recognition error:', event.error);
+          if (event.error === 'network') {
+            setSpeechError('Erro de rede. A ligação ao serviço de voz falhou.');
+          } else if (event.error === 'no-speech') {
+            setSpeechError('Não foi detetada fala. Tente novamente.');
+          } else if (event.error === 'audio-capture') {
+            setSpeechError('Não foi possível aceder ao microfone.');
+          } else {
+            setSpeechError('Ocorreu um erro inesperado na gravação.');
+          }
+        };
+    
+        recognition.onend = () => {
+          setIsRecording(false);
+          recognitionRef.current = null;
+        };
+    
+        recognition.start();
+        setIsRecording(true);
     } catch (err) {
-      console.error("Failed to start speech recognition:", err);
-      setSpeechError("Não foi possível iniciar o reconhecimento de voz.");
-      setIsRecording(false);
+        console.error("Failed to start speech recognition:", err);
+        setSpeechError("Não foi possível iniciar o reconhecimento de voz.");
+        setIsRecording(false);
     }
-
   }, [isRecording, speechRecognitionSupported, stopRecognition]);
 
   const handlePdfOcr = async (pdf: pdfjsLib.PDFDocumentProxy) => {
     const imageParts = [];
-    const numPagesToOcr = Math.min(pdf.numPages, 5); // Limit to 5 pages for performance
+    const numPagesToOcr = Math.min(pdf.numPages, 5);
     for (let i = 1; i <= numPagesToOcr; i++) {
         const page = await pdf.getPage(i);
         const viewport = page.getViewport({ scale: 1.5 });
         const canvas = document.createElement('canvas');
         const context = canvas.getContext('2d');
         if (!context) continue;
-
         canvas.height = viewport.height;
         canvas.width = viewport.width;
-
-        await page.render({ canvasContext: context, viewport }).promise;
+        await page.render({ canvas, canvasContext: context, viewport }).promise;
         const base64Image = canvas.toDataURL('image/jpeg').split(',')[1];
-        imageParts.push({
-            inlineData: { mimeType: 'image/jpeg', data: base64Image },
-        });
+        imageParts.push({ inlineData: { mimeType: 'image/jpeg', data: base64Image } });
     }
     const ocrPayload = 'OCR_PDF::' + JSON.stringify(imageParts);
-    onGenerate(ocrPayload, InputType.FILE);
+    onGenerate(ocrPayload, InputType.FILE, uploadedImage, undefined, ctaLink);
   };
-
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setInputValue('');
     setFileProcessingMessage(null);
+    setInputValue(file.name); // Show file name
 
     if (file.type === 'text/plain') {
         const reader = new FileReader();
         reader.onload = (event) => {
             const textContent = event.target?.result as string;
-            setInputValue(textContent);
-            setFileProcessingMessage(`Ficheiro '${file.name}' carregado.`);
+            onGenerate(textContent, InputType.FILE, uploadedImage, undefined, ctaLink);
         };
         reader.readAsText(file);
     } else if (file.type === 'application/pdf') {
@@ -212,14 +242,11 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, onGenerateInsp
                     const textContent = await page.getTextContent();
                     fullText += textContent.items.map(item => (item as any).str).join(' ');
                 }
-                
-                // Heuristic: If text is very short, assume it's scanned and needs OCR
                 if (fullText.trim().length < 100) {
                     setFileProcessingMessage(`O PDF parece ser uma imagem. A extrair texto com OCR...`);
                     await handlePdfOcr(pdf);
                 } else {
-                    setInputValue(fullText);
-                    setFileProcessingMessage(`Conteúdo de '${file.name}' extraído com sucesso.`);
+                    onGenerate(fullText, InputType.FILE, uploadedImage, undefined, ctaLink);
                 }
             } catch (error) {
                 console.error("Error processing PDF:", error);
@@ -228,109 +255,165 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, onGenerateInsp
         };
         reader.readAsArrayBuffer(file);
     } else {
-        setFileProcessingMessage('Formato de ficheiro não suportado. Por favor, use .txt ou .pdf.');
+        setFileProcessingMessage('Formato de ficheiro não suportado. Use .txt ou .pdf.');
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onGenerate(inputValue, activeInput);
+    onGenerate(inputValue, activeInput, uploadedImage, undefined, ctaLink);
   };
 
   const renderInput = () => {
-    switch (activeInput) {
-      case InputType.VOICE:
+    if (activeInput === InputType.VOICE) {
         return (
-          <div className="flex flex-col items-center justify-center h-48 bg-[#191919] rounded-md">
-            <button
-              type="button"
-              onClick={handleToggleRecording}
-              disabled={!speechRecognitionSupported}
-              className={`flex items-center justify-center w-20 h-20 rounded-full transition-all duration-300 ${isRecording ? 'bg-red-600 animate-pulse' : 'bg-[#b5a068] hover:bg-opacity-90'} text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#191919] focus:ring-[#b5a068]`}
-              aria-label={isRecording ? 'Parar gravação' : 'Iniciar gravação'}
-            >
-              <MicrophoneIcon className="w-8 h-8"/>
+          <div className="w-full h-48 p-4 bg-[#222] rounded-md flex flex-col items-center justify-center text-center">
+            <button type="button" onClick={handleToggleRecording} disabled={!speechRecognitionSupported}
+              className={`w-20 h-20 rounded-full flex items-center justify-center transition-colors ${isRecording ? 'bg-red-800/80 animate-pulse' : 'bg-[var(--primary-color)] text-black'}`}>
+              <MicrophoneIcon className="w-10 h-10" />
             </button>
-            <p className="mt-4 text-gray-400 text-sm">
-              {isRecording ? 'A ouvir...' : 'Clique para gravar a sua ideia'}
-            </p>
-            {inputValue && <p className="text-gray-300 mt-2 text-center text-xs italic p-2 max-h-16 overflow-y-auto">"{inputValue}"</p>}
-            {speechError && <p className="text-red-400 text-xs mt-2">{speechError}</p>}
+            <p className="mt-4 text-gray-400">{isRecording ? 'A ouvir...' : 'Clique para gravar a sua ideia'}</p>
+            {speechError && <p className="mt-2 text-red-400 text-sm">{speechError}</p>}
+            {!speechRecognitionSupported && <p className="mt-2 text-yellow-400 text-sm">Reconhecimento de voz não suportado.</p>}
           </div>
         );
-      case InputType.FILE:
-        return (
-             <div className="flex flex-col items-center justify-center w-full h-48">
-                <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-full border-2 border-gray-700 border-dashed rounded-md cursor-pointer bg-[#191919] hover:bg-[#222222] transition-colors">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
-                        <UploadIcon className="w-8 h-8 mb-4 text-gray-500"/>
-                        <p className="mb-2 text-sm text-gray-400"><span className="font-semibold text-gray-300">Clique para carregar</span> ou arraste e solte</p>
-                        <p className="text-xs text-gray-500">Ficheiros .txt ou .pdf</p>
-                    </div>
-                    <input id="dropzone-file" type="file" className="hidden" accept=".txt,.pdf" onChange={handleFileChange} />
-                </label>
-                {fileProcessingMessage && <p className="text-gray-400 text-xs mt-3 text-center">{fileProcessingMessage}</p>}
-            </div> 
-        );
-      case InputType.URL:
-      case InputType.TEXT:
-      default:
-        return (
-          <textarea
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder={
-              activeInput === InputType.URL 
-              ? "Cole aqui um URL para análise..." 
-              : "Escreva a sua ideia, insight ou tópico aqui..."
-            }
-            className="w-full h-48 p-4 bg-[#191919] rounded-md text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#b5a068] resize-none"
-          />
-        );
     }
+
+    if (activeInput === InputType.FILE) {
+        return (
+            <div className="w-full h-48 p-4 bg-[#222] rounded-md flex flex-col items-center justify-center text-center border-2 border-dashed border-gray-700">
+                <label htmlFor="file-upload-input" className="cursor-pointer text-center">
+                    <UploadIcon className="w-10 h-10 mx-auto text-gray-500 mb-2"/>
+                    <p className="font-semibold text-gray-300">Clique para carregar um ficheiro</p>
+                    <p className="text-xs text-gray-500 mt-1">(.txt ou .pdf)</p>
+                    <input id="file-upload-input" type="file" className="hidden" accept=".txt,.pdf" onChange={handleFileChange} />
+                </label>
+                {fileProcessingMessage && <p className="mt-4 text-sm text-yellow-400">{fileProcessingMessage}</p>}
+                {inputValue && !fileProcessingMessage && <p className="mt-4 text-sm text-gray-300">Ficheiro selecionado: {inputValue}</p>}
+            </div>
+        )
+    }
+
+    return (
+      <textarea
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        placeholder={
+          activeInput === InputType.URL 
+          ? "Cole aqui um URL para análise..." 
+          : "Escreva a sua ideia, insight ou tópico aqui..."
+        }
+        className="w-full h-48 p-4 bg-[#222] rounded-md text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] resize-none"
+      />
+    );
   };
 
   return (
-    <div className="bg-[#191919] rounded-lg shadow-lg p-1">
-        <div className="flex border-b border-gray-800">
-            {Object.values(InputType).map((type) => (
-                <button
-                    key={type}
-                    onClick={() => { setActiveInput(type); setInputValue(''); setFileProcessingMessage(null); setSpeechError(null); }}
-                    className={`flex-1 flex items-center justify-center gap-2 p-3 text-sm font-medium transition-colors border-b-2 ${activeInput === type ? 'border-[#b5a068] text-[#b5a068]' : 'border-transparent text-gray-400 hover:bg-gray-800/50'}`}
-                >
-                    {iconMap[type]}
-                    {type}
-                </button>
-            ))}
-        </div>
+    <div className="bg-[var(--card-background-color)] rounded-lg shadow-lg p-1">
+      <div className="flex border-b border-gray-800">
+        {Object.values(InputType).map((type) => (
+          <button
+            key={type}
+            onClick={() => { setActiveInput(type); setInputValue(''); setFileProcessingMessage(null); setSpeechError(null); }}
+            className={`flex-1 flex items-center justify-center gap-2 p-3 text-sm font-medium transition-colors border-b-2 ${activeInput === type ? 'border-[var(--primary-color)] text-[var(--primary-color)]' : 'border-transparent text-gray-400 hover:bg-gray-800/50'}`}
+          >
+            {inputIconMap[type]}
+            {type}
+          </button>
+        ))}
+      </div>
       <form onSubmit={handleSubmit} className="p-4 md:p-6 space-y-4">
         <div>{renderInput()}</div>
-        <div className="flex items-center justify-center pt-2">
-            <label htmlFor="generate-image-checkbox" className="flex items-center cursor-pointer text-sm text-gray-400 hover:text-gray-300 transition-colors">
+
+        {strategicGoal === 'leadGeneration' && (
+          <div className="animate-fade-in">
+            <label htmlFor="cta-link-input" className="block text-sm font-medium text-gray-400 mb-2">
+              Call-to-Action Link (Opcional)
+            </label>
+            <input
+              id="cta-link-input"
+              type="url"
+              value={ctaLink}
+              onChange={(e) => onCtaLinkChange(e.target.value)}
+              placeholder="https://exemplo.com/webinar"
+              className="w-full p-2 bg-[#222] rounded-md text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
+            />
+          </div>
+        )}
+
+        {(activeInput === InputType.TEXT || activeInput === InputType.VOICE) && (
+            <div className="pt-2 text-center">
+                <label 
+                    htmlFor="web-search-checkbox" 
+                    className="flex items-center justify-center cursor-pointer text-sm transition-colors text-gray-400 hover:text-gray-300"
+                >
+                    <input
+                        id="web-search-checkbox"
+                        type="checkbox"
+                        checked={enableWebSearch}
+                        onChange={(e) => onToggleWebSearch(e.target.checked)}
+                        className="w-4 h-4 bg-gray-700 border-gray-600 rounded text-[var(--primary-color)] focus:ring-[var(--primary-color)] focus:ring-2"
+                    />
+                    <span className="ml-3">Ativar Pesquisa na Web</span>
+                </label>
+                {enableWebSearch && (
+                    <p className="text-xs text-gray-500 mt-1">A geração pode demorar mais tempo.</p>
+                )}
+            </div>
+        )}
+
+        <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <label htmlFor="image-upload-input" className="w-full flex items-center justify-center gap-3 px-4 py-3 text-sm rounded-md transition-colors bg-gray-700/80 text-gray-200 hover:bg-gray-700 cursor-pointer">
+                <ImageIcon className="w-5 h-5" />
+                <span>{uploadedImage ? "Alterar Imagem" : "Carregar Imagem"}</span>
+                <input id="image-upload-input" type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+            </label>
+            
+            <label 
+                htmlFor="generate-image-checkbox" 
+                className={`flex items-center cursor-pointer text-sm transition-colors justify-center ${
+                    uploadedImage ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-gray-300'
+                }`}
+            >
                 <input
                     id="generate-image-checkbox"
                     type="checkbox"
                     checked={generateImage}
                     onChange={(e) => onToggleGenerateImage(e.target.checked)}
-                    className="w-4 h-4 bg-gray-700 border-gray-600 rounded text-[#b5a068] focus:ring-[#b5a068] focus:ring-2"
+                    disabled={!!uploadedImage}
+                    className="w-4 h-4 bg-gray-700 border-gray-600 rounded text-[var(--primary-color)] focus:ring-[var(--primary-color)] focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
                 />
-                <span className="ml-3">Adicionar imagem de capa</span>
+                <span className="ml-3">Gerar imagem de capa por IA</span>
             </label>
         </div>
-        <div className="flex flex-col sm:flex-row gap-4">
+
+        {uploadedImage && (
+            <div className="relative w-32 h-32 mx-auto rounded-lg overflow-hidden group">
+                <img src={uploadedImage} alt="Pré-visualização da imagem" className="w-full h-full object-cover"/>
+                <button 
+                    type="button"
+                    onClick={() => onUploadedImageChange(null)}
+                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-label="Remover imagem"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-4 pt-4">
             <button
                 type="button"
-                onClick={onGenerateInspiration}
+                onClick={() => onGenerateInspiration()}
                 disabled={isLoading}
-                className="w-full border border-[#b5a068] text-[#b5a068] font-bold py-3 px-4 rounded-md hover:bg-[#b5a068] hover:text-black transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#191919] focus:ring-[#b5a068]"
+                className="w-full border border-[var(--primary-color)] text-[var(--primary-color)] font-bold py-3 px-4 rounded-md hover:bg-[var(--primary-color)] hover:text-black transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--card-background-color)] focus:ring-[var(--primary-color)]"
             >
                 {isLoading ? 'A gerar...' : 'Inspiração Rápida'}
             </button>
             <button
                 type="submit"
-                disabled={isLoading || !inputValue}
-                className="w-full bg-[#b5a068] text-black font-bold py-3 px-4 rounded-md hover:bg-opacity-90 transition-opacity disabled:bg-opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#191919] focus:ring-[#b5a068]"
+                disabled={isLoading || (activeInput !== InputType.FILE && activeInput !== InputType.VOICE && !inputValue)}
+                className="w-full bg-[var(--primary-color)] text-black font-bold py-3 px-4 rounded-md hover:bg-opacity-90 transition-opacity disabled:bg-opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--card-background-color)] focus:ring-[var(--primary-color)]"
             >
                 {isLoading ? 'A gerar...' : 'Gerar Publicação'}
             </button>

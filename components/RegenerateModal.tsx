@@ -200,7 +200,8 @@ export const RegenerateModal: React.FC<RegenerateModalProps> = ({
             if (!context) continue;
             canvas.height = viewport.height;
             canvas.width = viewport.width;
-            await page.render({ canvasContext: context, viewport }).promise;
+            // FIX: The type definitions for pdfjs-dist in this project seem to require the 'canvas' property in the render parameters.
+            await page.render({ canvas, canvasContext: context, viewport }).promise;
             const base64Image = canvas.toDataURL('image/jpeg').split(',')[1];
             imageParts.push({ inlineData: { mimeType: 'image/jpeg', data: base64Image } });
         }
@@ -262,19 +263,19 @@ export const RegenerateModal: React.FC<RegenerateModalProps> = ({
             role="dialog"
         >
             <div 
-                className="w-full max-w-md bg-[#191919] rounded-lg shadow-xl border border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+                className="w-full max-w-md bg-[var(--card-background-color)] rounded-lg shadow-xl border border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
                 onClick={e => e.stopPropagation()}
             >
                 <div className="text-center">
                     <h2 className="text-xl font-bold text-white font-serif-display">Regenerar Publicação</h2>
-                    <p className="text-gray-400">para <span className="font-semibold text-[#b5a068]">{day}</span></p>
+                    <p className="text-gray-400">para <span className="font-semibold text-[var(--primary-color)]">{day}</span></p>
                 </div>
                 
                 {isLoading ? (
                      <div className="flex justify-center items-center py-8">
-                        <svg className="animate-spin h-8 w-8 text-[#b5a068]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <svg className="animate-spin h-8 w-8 text-[var(--primary-color)]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 R0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
                         <p className="ml-4 text-gray-400">A gerar...</p>
                     </div>
@@ -291,7 +292,7 @@ export const RegenerateModal: React.FC<RegenerateModalProps> = ({
                         
                         <div className="relative text-center">
                             <hr className="border-gray-700"/>
-                            <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#191919] px-2 text-xs text-gray-500">OU</span>
+                            <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[var(--card-background-color)] px-2 text-xs text-gray-500">OU</span>
                         </div>
                         
                         <form onSubmit={(e) => { e.preventDefault(); onRegenerateWithOptions(topic, InputType.TEXT); }} className="space-y-2">
@@ -300,8 +301,8 @@ export const RegenerateModal: React.FC<RegenerateModalProps> = ({
                             </label>
                             <div className="flex gap-2">
                                 <input id="topic-input" type="text" value={topic} onChange={e => setTopic(e.target.value)} placeholder="Ex: Liderança empática..."
-                                    className="flex-grow p-2 bg-[#2a2a2a] rounded-md text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#b5a068]" />
-                                <button type="submit" disabled={!topic} className="px-4 py-2 bg-[#b5a068] text-black font-bold rounded-md hover:bg-opacity-90 disabled:bg-opacity-40 disabled:cursor-not-allowed">Gerar</button>
+                                    className="flex-grow p-2 bg-[#2a2a2a] rounded-md text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]" />
+                                <button type="submit" disabled={!topic} className="px-4 py-2 bg-[var(--primary-color)] text-black font-bold rounded-md hover:bg-opacity-90 disabled:bg-opacity-40 disabled:cursor-not-allowed">Gerar</button>
                             </div>
                         </form>
 
@@ -311,8 +312,8 @@ export const RegenerateModal: React.FC<RegenerateModalProps> = ({
                             </label>
                              <div className="flex gap-2">
                                 <input id="url-input" type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://exemplo.com/artigo"
-                                    className="flex-grow p-2 bg-[#2a2a2a] rounded-md text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#b5a068]" />
-                                <button type="submit" disabled={!url} className="px-4 py-2 bg-[#b5a068] text-black font-bold rounded-md hover:bg-opacity-90 disabled:bg-opacity-40 disabled:cursor-not-allowed">Gerar</button>
+                                    className="flex-grow p-2 bg-[#2a2a2a] rounded-md text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]" />
+                                <button type="submit" disabled={!url} className="px-4 py-2 bg-[var(--primary-color)] text-black font-bold rounded-md hover:bg-opacity-90 disabled:bg-opacity-40 disabled:cursor-not-allowed">Gerar</button>
                             </div>
                         </form>
 

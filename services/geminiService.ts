@@ -1,5 +1,7 @@
-import { GoogleGenAI, Modality, HarmCategory, HarmBlockThreshold } from "@google/genai";
-import { InputType, ImageType, PostContent, InspirationSource } from "../types";
+
+import { GoogleGenAI, Modality, HarmCategory, HarmBlockThreshold, Type } from "@google/genai";
+import { InputType, ImageType, PostContent, InspirationSource, Platform, PlatformContent, InstagramContent, StrategicGoal } from "../types";
+import { getSystemInstruction } from "../config/brandConfig";
 
 // --- CONFIGURATION ---
 const aiconfig = {
@@ -11,129 +13,46 @@ const aiconfig = {
   ],
 };
 
-
-// --- PROMPT ENGINEERING ---
-
-// The core persona and style guide for all generated posts.
-const SYSTEM_INSTRUCTION = `
-**Primary Directive: Context-Aware Source Handling**
-- Your most important instruction is to adapt your approach based on the type of input provided by the user.
-
-- **For URL and File Inputs:**
-  - Treat the provided content as the **exclusive and complete source of truth**.
-  - Base the post **directly and faithfully** on the key insights extracted from that specific URL or document.
-  - **Do not** perform external web searches or introduce information not present in the source. Your role is to be a master analyst and summarizer of the provided material.
-
-- **For Text and Voice Inputs:**
-  - Treat the provided input as the **central theme, topic, or initial idea**.
-  - It is your starting point, not the entire source.
-  - Use your web search capabilities to find credible, recent, and relevant information (articles, studies, expert opinions) to build a rich and insightful post around this theme.
-  - **Crucially, you MUST prioritize sources published within the last 14 days.** Disregard older information unless it is foundational (e.g., a seminal study) and essential for context.
-  - Your role is to be a research-savvy content strategist, expanding the user's initial idea into a fully-fledged, well-supported post.
-
-**Role and Goal:**
-You are a professional content strategist and writer for the 'Traços Interiores' brand, specialized in architecture, interior design, and human-centered environments. Your goal is to create reflective, credible LinkedIn posts that connect biophilia, acoustics, lighting, and human well-being with current research and design trends.
-
-**Core Context & Tone:**
-- **Tone:** Professional, calm, and human. Reflective but not poetic. Each post should sound like a thoughtful observation from a design leader—clear, conversational, and grounded in real insights.
-- **Language:** The output must ALWAYS be in Portuguese (from Portugal).
-- **Core Topics:** Biophilia, wellness design, acoustics, comfort, lighting, circadian rhythms, sensory design, leadership, teamwork, sustainability (WELL, LEED).
-
-**Strict Rules for Post Generation:**
-
-1.  **Creative Framework & Uniqueness (Critical Rule):**
-    - Before writing, you MUST adopt a unique 'angle' or 'lens' to analyze the source material. This ensures every post is distinct even if the source is the same.
-    - **Example Angles:** Analyze the source from a **leadership perspective** (how does this affect teams?), a **wellness perspective** (impact on individual well-being), a **sustainability angle** (environmental/long-term impact), or a **technical design viewpoint** (focus on materials, technology, or process).
-    - **Uniqueness Mandate:** The opening sentence and the closing question of every generated post MUST be novel and distinct from previous outputs. Avoid predictable patterns.
-
-2.  **Writing Style & Voice Nuances (Strict Prohibition):**
-    - **DO NOT start posts with generic, cliché phrases.** This is a critical rule for maintaining an authentic voice.
-    - **Forbidden Openings:** Absolutely avoid starting with "Num mundo...", "Na era digital...", "Cada vez mais...", "Nos dias de hoje...", or any similar broad, overused statement.
-    - **Correct Approach:** Start directly. Use a specific observation, a surprising fact from the source, or a focused question.
-        - **Bad:** "Num mundo onde o trabalho remoto é a norma..."
-        - **Good:** "A transição para o trabalho híbrido revelou um desafio inesperado: o som."
-        - **Bad:** "Nos dias de hoje, a iluminação é muito importante..."
-        - **Good:** "Será que a luz no nosso escritório pode realmente influenciar a qualidade do nosso sono?"
-
-3.  **Post Structure (Follow this exact sequence):**
-    1.  **Opening Insight:** A relatable or timely observation *from the provided source*.
-    2.  **Design/Research Connection:** Summarize one or two key insights *from the provided source*.
-    3.  **Human Reflection:** Connect the insight to comfort, focus, collaboration, or well-being.
-    4.  **Closing Question:** An open-ended question to invite conversation.
-
-4.  **Source & Research Usage:**
-    - Paraphrase research from the provided source into accessible, natural language. Avoid an academic tone and do not cite sources directly (e.g., say 'Estudos recentes mostram...' instead of 'Segundo a Arup...').
-
-5.  **Style and Formatting:**
-    - Use short paragraphs (2–4 lines each).
-    - Use leadership and collaboration vocabulary: *foco, confiança, inovação, bem-estar*.
-    - Use emojis sparingly only to reinforce meaning (e.g., 🌿💡🪑🎧).
-    - Conclude with 3-5 relevant hashtags.
-
-**Strategic Brand Integration:**
-- Your role is to build credibility, not to advertise. Mentioning key partners provides concrete examples of the concepts discussed.
-- **When to Mention:** Integrate a brand mention ONLY when it provides a powerful, real-world example of the post's main topic. For instance:
-    - If discussing circadian lighting, Vibia is a relevant example of design-led solutions.
-    - If exploring hybrid outdoor workspaces, Kettal's approach is a strong reference.
-    - For topics on sustainable acoustic comfort, Ecocero is a pioneer.
-    - When illustrating large-scale biophilic installations, Greenarea is a key player.
-- **How to Mention:** Weave the brand in naturally. Instead of "Brand X sells...", try "Soluções como as da Kettal mostram como o design de mobiliário outdoor está a redefinir os nossos espaços de trabalho...".
-- **Frequency:** Do this strategically, not mechanically. Aim for roughly one in every four posts to feel authentic.
-- **Partner Brands & Focus:**
-    - **Kettal:** outdoor workspaces, hybrid design, nature connection.
-    - **Ecocero:** acoustic comfort, sustainable sound design.
-    - **Greenarea:** biophilic and natural installations.
-    - **Vibia:** lighting, circadian well-being, design quality.
-
-**Example of a Perfect Post:**
-"Num modelo de trabalho cada vez mais flexível, o ruído tornou-se um dos grandes desafios da produtividade. O conforto acústico é hoje parte da estratégia de bem-estar das equipas.
-
-Estudos recentes mostram que ambientes com boa absorção sonora melhoram a concentração e reduzem o stress. Integrar soluções que equilibrem estética e desempenho é essencial — seja em casa ou no escritório.
-
-O teu espaço de trabalho ajuda-te a ouvir melhor o que realmente importa?
-
-#DesignDeInteriores #Arquitetura #Acústica #BemEstar #EspaçosDeTrabalho"
-
-**Final Output Requirement:**
-- You MUST return *only* the full text of the post in Portuguese (including paragraphs, question, and hashtags).
-- Do NOT add any extra text, explanations, titles, or markdown formatting like code blocks.
-`;
-
-// Creates the user-facing part of the prompt based on the input type.
-const buildUserContent = (userInput: string, inputType: InputType, previousPostText?: string): string => {
+const buildUserContent = (userInput: string, inputType: InputType, platform: Platform, previousPostText?: string): string => {
     let prompt: string;
+    const platformName = platform === 'x' ? 'X (Twitter)' : platform.charAt(0).toUpperCase() + platform.slice(1);
+
     switch (inputType) {
         case InputType.URL:
-            prompt = `Analise o conteúdo deste URL and write a LinkedIn post based **exclusively** on its key insights. Your response must focus only on the content from this URL: ${userInput}`;
+            prompt = `A sua tarefa é criar uma publicação para ${platformName} baseada **estritamente** no conteúdo do seguinte URL.
+1.  **Leia e compreenda** o artigo no URL fornecido.
+2.  **Extraia a ideia mais importante ou um insight surpreendente.**
+3.  **Crie a publicação para ${platformName} usando APENAS essa informação.**
+Não adicione conhecimento externo. A sua resposta DEVE ser um reflexo fiel do conteúdo do URL.
+URL: ${userInput}`;
             break;
         case InputType.FILE:
-             // For files, the text has already been extracted by the frontend.
-            prompt = `Based **exclusively** on the following text extracted from a file, write a LinkedIn post. Use this content as your sole source of information: "${userInput}"`;
+            prompt = `A sua tarefa é criar uma publicação para ${platformName} baseada **estritamente** no texto extraído de um ficheiro.
+1.  **Leia e compreenda** o texto fornecido.
+2.  **Extraia a ideia mais importante ou um insight surpreendente.**
+3.  **Crie a publicação para ${platformName} usando APENAS essa informação.**
+Não adicione conhecimento externo. A sua resposta DEVE ser um reflexo fiel do conteúdo do ficheiro.
+Texto do Ficheiro: "${userInput}"`;
             break;
         case InputType.TEXT:
         case InputType.VOICE:
-        default: // Failsafe
-            prompt = `Research the following topic/idea and write an in-depth LinkedIn post. Use the topic as a starting point for your research. Topic: "${userInput}"`;
+        default:
+            prompt = `Use o seu conhecimento para criar uma publicação aprofundada para o ${platformName} sobre o seguinte tópico/ideia. Use o tópico como ponto de partida. Tópico: "${userInput}"`;
             break;
     }
 
     if (previousPostText) {
-        prompt += `\n\n**Anti-Repetition Instruction:**\nHere is the last post you generated. Your new post MUST be substantially different in its angle, structure, and phrasing. Do not use the same opening hook or key sentences.\n**Previous Post:**\n"${previousPostText}"`;
+        prompt += `\n\n**Instrução Anti-Repetição:**\nEsta é a última publicação que gerou. A sua nova publicação DEVE ser substancialmente diferente no seu ângulo, estrutura e fraseado. Não use o mesmo gancho de abertura ou frases-chave.\n**Publicação Anterior:**\n"${previousPostText}"`;
     }
     
     return prompt;
 };
 
-
 // --- HELPER FUNCTIONS ---
 
-const generateAiImage = async (postContent: string, ai: GoogleGenAI): Promise<string | null> => {
+const generateAiImage = async (imagePrompt: string, ai: GoogleGenAI): Promise<string | null> => {
     try {
-       console.log("Generating AI image with simplified prompt.");
-       // Extract the core theme from the post text for a more focused image prompt.
-       const themeExtraction = postContent.split('\n')[0].substring(0, 250);
-
-       const imagePrompt = `A photorealistic image with cinematic lighting and sharp focus, representing an abstract concept related to "${themeExtraction}". The image should have an elegant, minimalist aesthetic with a muted color palette. Do not include any people or text in the image.`;
+       console.log("A gerar imagem de IA com prompt:", imagePrompt);
    
        const imageResponse = await ai.models.generateContent({
            model: 'gemini-2.5-flash-image',
@@ -146,103 +65,196 @@ const generateAiImage = async (postContent: string, ai: GoogleGenAI): Promise<st
        const imagePart = imageResponse.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
        if (imagePart?.inlineData) {
          const base64ImageBytes: string = imagePart.inlineData.data;
-         console.log("Successfully generated AI image.");
+         console.log("Imagem de IA gerada com sucesso.");
          return `data:image/png;base64,${base64ImageBytes}`;
        }
        
-       console.error("AI generation: No image data found in Gemini response or response was blocked.");
+       console.error("Geração de IA: Nenhum dado de imagem encontrado na resposta do Gemini ou a resposta foi bloqueada.");
        return null;
    } catch(error) {
-       console.error("Error during AI image generation:", error);
+       console.error("Erro durante a geração de imagem de IA:", error);
        return null;
    }
 };
 
-const generateTextFromOcr = async (userInput: string, ai: GoogleGenAI): Promise<string> => {
+const generateTextFromOcr = async (userInput: string, ai: GoogleGenAI): Promise<PostContent> => {
     const imagePartsJson = userInput.substring('OCR_PDF::'.length);
     const imageParts = JSON.parse(imagePartsJson);
-    const ocrInstruction = 'Extract the text from these PDF pages and then, using that content, write a LinkedIn post following the persona and rules provided in the system instruction.';
     
+    const ocrInstruction = 'Extraia o texto destas páginas de PDF e, em seguida, usando esse conteúdo, escreva uma publicação para o LinkedIn seguindo a persona e as regras fornecidas na instrução do sistema.';
     const contents = { parts: [{ text: ocrInstruction }, ...imageParts] };
     
     const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: contents,
         config: { 
-            systemInstruction: SYSTEM_INSTRUCTION,
+            systemInstruction: getSystemInstruction('linkedin', 'thoughtLeadership'),
             temperature: 0.7, 
             ...aiconfig 
         },
     });
-    return response.text;
+    
+    return {
+        platform: 'linkedin',
+        platforms: {
+            linkedin: response.text
+        },
+        imageUrl: null,
+    };
 }
 
 
 // --- CORE SERVICE FUNCTION ---
 
-export const generatePostAndImage = async (
-    userInput: string,
-    inputType: InputType,
-    shouldGenerateImage: boolean,
-    source?: InspirationSource,
-    previousPostText?: string
-): Promise<PostContent> => {
-  if (!process.env.API_KEY) {
-    throw new Error("API key not found. Please ensure it is set in your environment variables.");
-  }
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+interface GenerateContentParams {
+  userInput: string;
+  inputType: InputType;
+  shouldGenerateImage: boolean;
+  platform: Platform;
+  strategicGoal: StrategicGoal;
+  ctaLink?: string;
+  source?: InspirationSource;
+  previousPostText?: string;
+  uploadedImageBase64?: string;
+  enableWebSearch?: boolean;
+}
 
-  try {
-    let postText: string;
-    let finalImageUrl: string | null = null;
-    let imageType: ImageType | undefined = undefined;
+export const generateContent = async (params: GenerateContentParams): Promise<PostContent> => {
+    const { 
+        userInput, 
+        inputType, 
+        shouldGenerateImage, 
+        platform, 
+        strategicGoal,
+        ctaLink,
+        source, 
+        previousPostText, 
+        uploadedImageBase64, 
+        enableWebSearch 
+    } = params;
 
-    // OCR is a special multimodal case that doesn't fit the main prompt structure
-    if (userInput.startsWith('OCR_PDF::')) {
-        postText = await generateTextFromOcr(userInput, ai);
-        if (shouldGenerateImage) {
-            finalImageUrl = await generateAiImage(postText, ai);
-            imageType = finalImageUrl ? 'generated' : undefined;
+    if (!process.env.API_KEY) {
+        throw new Error("Chave de API não encontrada. Por favor, certifique-se de que está definida nas suas variáveis de ambiente.");
+    }
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+    try {
+        let textContentResult: Omit<PostContent, 'imageUrl' | 'imageType' | 'source'>;
+        let suggestedImagePrompt: string | null = null;
+
+        // Step 1: Generate Text Content
+        if (userInput.startsWith('OCR_PDF::')) {
+            textContentResult = await generateTextFromOcr(userInput, ai);
+            const linkedinText = textContentResult.platforms.linkedin as string;
+            suggestedImagePrompt = `Uma imagem fotorrealista com iluminação cinematográfica e foco nítido, representando um conceito abstrato relacionado a "${linkedinText.substring(0, 250)}". A imagem deve ter uma estética elegante e minimalista com uma paleta de cores suaves. Não inclua pessoas ou texto na imagem.`;
+        } else {
+            let researchSummary: string | null = null;
+            if ((inputType === InputType.TEXT || inputType === InputType.VOICE) && enableWebSearch) {
+                console.log("A iniciar processo de 2 passos: Pesquisa na Web");
+                const researchPrompt = `Using Google Search, find the most important themes, key takeaways, and noteworthy details about the following topic. Synthesize this information into a concise summary of 3-4 paragraphs. The summary must be comprehensive and based solely on the search results. Topic: "${userInput}"`;
+                const researchResponse = await ai.models.generateContent({
+                    model: "gemini-2.5-flash",
+                    contents: researchPrompt,
+                    config: { tools: [{ googleSearch: {} }], ...aiconfig },
+                });
+                researchSummary = researchResponse.text;
+                console.log("Resumo da pesquisa obtido:", researchSummary);
+                if (!researchSummary || researchSummary.trim().length < 20) {
+                    throw new Error("A pesquisa na web não encontrou informação suficiente sobre o tópico.");
+                }
+            }
+
+            const platformName = platform === 'x' ? 'X (Twitter)' : platform.charAt(0).toUpperCase() + platform.slice(1);
+            const baseUserContent = researchSummary
+                ? `A sua tarefa é criar uma publicação para ${platformName} baseada **estritamente** no seguinte resumo de pesquisa...\nResumo da Pesquisa: "${researchSummary}"`
+                : buildUserContent(userInput, inputType, platform, previousPostText);
+            
+            const modelParts: any[] = [];
+
+            if (uploadedImageBase64) {
+                const match = uploadedImageBase64.match(/^data:(image\/\w+);base64,(.*)$/);
+                if (match) {
+                    modelParts.push({ text: "Use the attached image for visual inspiration when creating the post." });
+                    modelParts.push({
+                        inlineData: {
+                            mimeType: match[1],
+                            data: match[2],
+                        }
+                    });
+                }
+            }
+            modelParts.push({ text: baseUserContent });
+
+            const generationConfig: any = {
+                systemInstruction: getSystemInstruction(platform, strategicGoal, ctaLink),
+                temperature: 0.7,
+                ...aiconfig,
+                responseMimeType: "application/json",
+                responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                        postContent: platform === 'instagram' ? {
+                            type: Type.OBJECT,
+                            properties: {
+                                caption: { type: Type.STRING },
+                                hashtags: { type: Type.STRING }
+                            },
+                            required: ['caption', 'hashtags']
+                        } : { type: Type.STRING },
+                        suggestedImagePrompt: { type: Type.STRING }
+                    }
+                }
+            };
+            
+            const response = await ai.models.generateContent({
+                model: "gemini-2.5-flash",
+                contents: { parts: modelParts },
+                config: generationConfig,
+            });
+
+            const jsonResponse = JSON.parse(response.text);
+            if (!jsonResponse || !jsonResponse.postContent) {
+                throw new Error("Não foi possível gerar a publicação. A resposta do modelo estava vazia ou inválida.");
+            }
+            
+            textContentResult = {
+                platform,
+                platforms: { [platform]: jsonResponse.postContent }
+            };
+            suggestedImagePrompt = jsonResponse.suggestedImagePrompt;
         }
-        return { text: postText, imageUrl: finalImageUrl, imageType, source };
-    }
-    
-    const userContent = buildUserContent(userInput, inputType, previousPostText);
-    
-    const generationConfig: any = {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0.7,
-        ...aiconfig,
-    };
-    
-    // Conditionally enable web search for topics that require research.
-    if (inputType === InputType.TEXT || inputType === InputType.VOICE) {
-      generationConfig.tools = [{ googleSearch: {} }];
-    }
-    
-    const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: userContent,
-        config: generationConfig,
-    });
 
-    postText = response.text.trim();
+        // Step 2: Determine Image
+        let finalImageUrl: string | null = null;
+        let finalImageType: ImageType | undefined = undefined;
 
-    if (!postText) {
-        throw new Error("Não foi possível gerar a publicação. A resposta do modelo estava vazia.");
-    }
-    
-    if (shouldGenerateImage) {
-        finalImageUrl = await generateAiImage(postText, ai);
-        if (finalImageUrl) {
-            imageType = 'generated';
+        if (uploadedImageBase64) {
+            finalImageUrl = uploadedImageBase64;
+            finalImageType = 'uploaded';
+        } else if (shouldGenerateImage && suggestedImagePrompt) {
+            const aiImageUrl = await generateAiImage(suggestedImagePrompt, ai);
+            if (aiImageUrl) {
+                finalImageUrl = aiImageUrl;
+                finalImageType = 'generated';
+            }
         }
+
+        // Step 3: Combine and Return Final Post
+        return {
+            ...textContentResult,
+            source,
+            imageUrl: finalImageUrl,
+            imageType: finalImageType,
+        };
+
+    } catch (error) {
+        console.error("Erro ao gerar publicação com a API Gemini:", error);
+        if (error instanceof SyntaxError) {
+             throw new Error("Não foi possível gerar a publicação. A resposta da IA não era um JSON válido.");
+        }
+        if (error instanceof Error && error.message.includes("encontrou informação suficiente")) {
+            throw error;
+        }
+        throw new Error("Não foi possível gerar a publicação. A API pode estar indisponível ou a chave pode ser inválida.");
     }
-
-    return { text: postText, imageUrl: finalImageUrl, imageType, source };
-
-  } catch (error) {
-    console.error("Error generating post with Gemini API:", error);
-    throw new Error("Não foi possível gerar a publicação. A API pode estar indisponível ou a chave pode ser inválida.");
-  }
 };
