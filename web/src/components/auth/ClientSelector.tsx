@@ -1,9 +1,9 @@
 // Client Selector Component
 import { useEffect, useState } from 'react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../lib/firebase';
-import { useAuth } from '../contexts/AuthContext';
-import type { Client } from '../types';
+import { db } from '../../lib/firebase';
+import { useAuth } from '../../contexts/AuthContext';
+import type { Client } from '../../types';
 import './ClientSelector.css';
 
 interface ClientSelectorProps {
@@ -25,23 +25,19 @@ export function ClientSelector({ onClientSelected }: ClientSelectorProps) {
                 setError(null);
 
                 // Get all clients
+                // Get clients where user is a member (using array-contains on memberIds)
                 const clientsRef = collection(db, 'clients');
-                const clientsSnap = await getDocs(clientsRef);
+                const userClientsQuery = query(
+                    clientsRef,
+                    where('memberIds', 'array-contains', user.uid)
+                );
 
-                // Filter clients where user is a member
-                const userClients: Client[] = [];
-                for (const clientDoc of clientsSnap.docs) {
-                    const membersRef = collection(db, `clients/${clientDoc.id}/members`);
-                    const memberQuery = query(membersRef, where('__name__', '==', user.uid));
-                    const memberSnap = await getDocs(memberQuery);
+                const clientsSnap = await getDocs(userClientsQuery);
 
-                    if (!memberSnap.empty) {
-                        userClients.push({
-                            id: clientDoc.id,
-                            ...clientDoc.data()
-                        } as Client);
-                    }
-                }
+                const userClients = clientsSnap.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                })) as Client[];
 
                 setClients(userClients);
             } catch (err) {

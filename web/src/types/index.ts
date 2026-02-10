@@ -3,6 +3,7 @@ export interface Client {
     id: string;
     name: string;
     status: 'active' | 'inactive';
+    memberIds: string[];
     createdAt: Date;
     updatedAt?: Date;
 }

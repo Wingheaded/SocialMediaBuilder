@@ -12,8 +12,10 @@ const firebaseConfig = {
     appId: "1:837962987070:web:9c75e4ba31e782ae2e436f"
 };
 
+console.log('Initializing Firebase...');
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
+console.log('Firebase initialized');

@@ -1,7 +1,7 @@
 // Authentication Context
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import {
-    User as FirebaseUser,
+    type User as FirebaseUser,
     onAuthStateChanged,
     signInWithPopup,
     signOut as firebaseSignOut
@@ -19,6 +19,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+    console.log('AuthProvider initializing');
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 

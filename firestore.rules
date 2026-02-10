@@ -25,7 +25,10 @@ service cloud.firestore {
     // Clients collection
     // ──────────────────────────────────────────────
     match /clients/{clientId} {
-      allow read: if isMember(clientId);
+      // Split read into get (single doc) and list (query)
+      allow get: if isMember(clientId);
+      allow list: if request.auth != null && resource.data.memberIds != null && request.auth.uid in resource.data.memberIds;
+      
       allow write: if false; // Clients created/modified via admin tools only for now
 
       // 1. Members: Read by members, Write by Admin only (for now)
