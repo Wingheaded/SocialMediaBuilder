@@ -17,20 +17,48 @@ service cloud.firestore {
       return isMember(clientId) && getMemberRole(clientId) == role;
     }
 
+    function isAdmin(clientId) {
+      return hasRole(clientId, 'admin');
+    }
+    
     // ──────────────────────────────────────────────
     // Clients collection
     // ──────────────────────────────────────────────
     match /clients/{clientId} {
       allow read: if isMember(clientId);
-      allow write: if false;
+      allow write: if false; // Clients created/modified via admin tools only for now
 
-      // Members subcollection (Read-only for members, Writable only by Admin SDK/Functions)
+      // 1. Members: Read by members, Write by Admin only (for now)
       match /members/{memberId} {
         allow read: if isMember(clientId);
-        allow write: if false;
+        allow write: if false; 
       }
 
-      // All other subcollections locked for now
+      // 2. Brands: Read by members, Write by Admin
+      match /brands/{brandId} {
+        allow read: if isMember(clientId);
+        allow write: if isAdmin(clientId);
+      }
+
+      // 3. Posts: Read by members, Write by Admin (expand to Editors later)
+      match /posts/{postId} {
+        allow read: if isMember(clientId);
+        allow write: if isAdmin(clientId);
+      }
+
+      // 4. Settings: Read by members, Write by Admin
+      match /settings/{settingId} {
+        allow read: if isMember(clientId);
+        allow write: if isAdmin(clientId);
+      }
+
+      // 5. Audit Logs: Read by Admin only, Write by System (Functions) only
+      match /auditLogs/{logId} {
+        allow read: if isAdmin(clientId);
+        allow write: if false; 
+      }
+
+      // Default deny for defining future collections
       match /{document=**} {
         allow read, write: if false;
       }

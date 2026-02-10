@@ -1,6 +1,6 @@
 /**
- * Seed Firestore via REST API using Firebase CLI's stored refresh token.
- * Bypasses firebase-admin SDK entirely — pure HTTP calls.
+ * Seed Firestore via REST API.
+ * Replaces firebase-admin SDK usage to avoid credential/ADC issues.
  */
 const fs = require("fs");
 const path = require("path");
@@ -8,14 +8,17 @@ const os = require("os");
 const https = require("https");
 
 const PROJECT_ID = "social-tracker-dev";
+const CLIENT_ID = "demo-client";
 
-function httpPost(hostname, urlPath, body, headers) {
+// --- OAuth Helpers ---
+
+function httpRequest(method, hostname, path, body, headers) {
   return new Promise((resolve, reject) => {
-    const data = typeof body === "string" ? body : JSON.stringify(body);
+    const data = body ? (typeof body === "string" ? body : JSON.stringify(body)) : "";
     const opts = {
       hostname,
-      path: urlPath,
-      method: "POST",
+      path,
+      method,
       headers: {
         "Content-Type": "application/json",
         "Content-Length": Buffer.byteLength(data),
@@ -25,7 +28,13 @@ function httpPost(hostname, urlPath, body, headers) {
     const req = https.request(opts, (res) => {
       let out = "";
       res.on("data", (c) => (out += c));
-      res.on("end", () => resolve({ status: res.statusCode, body: out }));
+      res.on("end", () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve(JSON.parse(out));
+        } else {
+          resolve({ error: true, status: res.statusCode, body: out });
+        }
+      });
     });
     req.on("error", reject);
     req.write(data);
@@ -38,78 +47,99 @@ async function getAccessToken(refreshToken) {
   const clientSecret = "j9iVZfS8kkCEFUPaAeJV0sAi";
   const body = `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}&client_id=${clientId}&client_secret=${clientSecret}`;
 
-  const res = await httpPost("oauth2.googleapis.com", "/token", body, {
+  const res = await httpRequest("POST", "oauth2.googleapis.com", "/token", body, {
     "Content-Type": "application/x-www-form-urlencoded",
-    "Content-Length": Buffer.byteLength(body),
   });
 
-  const parsed = JSON.parse(res.body);
-  if (!parsed.access_token) throw new Error("Token exchange failed: " + res.body);
-  return parsed.access_token;
+  if (res.error) throw new Error("Token exchange failed: " + res.body);
+  return res.access_token;
 }
 
+// --- Firestore Helpers ---
+
+async function patchDocument(accessToken, docPath, fields) {
+  // Use PATCH to upsert/merge
+  // docPath relative to database root: e.g. "clients/demo-client"
+  const urlPath = `/v1/projects/${PROJECT_ID}/databases/(default)/documents/${docPath}`;
+
+  // Construct Firestore REST JSON
+  // fields should be in { field: { type: value } } format
+  const body = { fields };
+
+  console.log(`Writing ${docPath}...`);
+  const res = await httpRequest("PATCH", "firestore.googleapis.com", urlPath, body, {
+    Authorization: `Bearer ${accessToken}`,
+  });
+
+  if (res.error) {
+    console.error(`❌ Failed to write ${docPath}:`, res.status, res.body);
+  } else {
+    console.log(`✅ Wrote ${docPath}`);
+  }
+}
+
+// --- Main ---
+
 async function main() {
-  // 1) Load refresh token from Firebase CLI config
+  // 1. Get Token
   const configPath = path.join(os.homedir(), ".config", "configstore", "firebase-tools.json");
   if (!fs.existsSync(configPath)) {
-    console.error("Firebase CLI config not found at:", configPath);
+    console.error("Config not found:", configPath);
     process.exit(1);
   }
-
   const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
   const refreshToken = config.tokens?.refresh_token;
   if (!refreshToken) {
-    console.error("No refresh_token found in Firebase CLI config.");
+    console.error("No refresh token.");
     process.exit(1);
   }
-  console.log("Found Firebase CLI refresh token.");
 
-  // 2) Exchange for access token
-  console.log("Exchanging for access token...");
   const accessToken = await getAccessToken(refreshToken);
   console.log("Got access token.");
 
-  // 3) Create clients/demo-client via Firestore REST API
-  const firestoreBase = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+  // 2. Seed Data
 
-  const docFields = {
-    fields: {
-      name: { stringValue: "Demo Client" },
-      status: { stringValue: "active" },
-      createdAt: { timestampValue: new Date().toISOString() },
-    },
-  };
+  // Client: clients/demo-client
+  await patchDocument(accessToken, `clients/${CLIENT_ID}`, {
+    name: { stringValue: "Demo Client" },
+    status: { stringValue: "active" },
+    updatedAt: { timestampValue: new Date().toISOString() },
+  });
 
-  console.log("\n--- Creating clients/demo-client ---");
-  const createRes = await httpPost(
-    "firestore.googleapis.com",
-    `/v1/projects/${PROJECT_ID}/databases/(default)/documents/clients?documentId=demo-client`,
-    docFields,
-    { Authorization: `Bearer ${accessToken}` }
-  );
+  // Settings: clients/demo-client/settings/general
+  await patchDocument(accessToken, `clients/${CLIENT_ID}/settings/general`, {
+    timezone: { stringValue: "UTC" },
+    dateFormat: { stringValue: "YYYY-MM-DD" },
+    features: {
+      mapValue: {
+        fields: {
+          linkedin: { booleanValue: true },
+          instagram: { booleanValue: false },
+        }
+      }
+    }
+  });
 
-  if (createRes.status === 200 || createRes.status === 201) {
-    console.log("✅ Created clients/demo-client");
-    const created = JSON.parse(createRes.body);
-    console.log("   Path:", created.name);
-    console.log("   Fields: name='Demo Client', status='active', createdAt=<timestamp>");
-  } else if (createRes.status === 409) {
-    console.log("⚠  clients/demo-client already exists (409 CONFLICT).");
-  } else {
-    console.error("❌ Failed to create clients/demo-client");
-    console.error("   Status:", createRes.status);
-    console.error("   Response:", createRes.body);
-    process.exit(1);
-  }
+  // Brand: clients/demo-client/brands/acme-corp
+  await patchDocument(accessToken, `clients/${CLIENT_ID}/brands/acme-corp`, {
+    name: { stringValue: "Acme Corp" },
+    color: { stringValue: "#FF5733" },
+    status: { stringValue: "active" },
+    createdAt: { timestampValue: new Date().toISOString() },
+  });
 
-  console.log("\n⏭  Membership doc NOT created — Auth not yet enabled in social-tracker-dev.");
-  console.log("   Once Auth is enabled and a test user exists, create:");
-  console.log("   clients/demo-client/members/{USER_UID}  →  { role: 'admin' }");
+  // Post: clients/demo-client/posts/sample-welcome
+  await patchDocument(accessToken, `clients/${CLIENT_ID}/posts/sample-welcome`, {
+    content: { stringValue: "Welcome to Social Media Tracker! 🚀" },
+    status: { stringValue: "draft" },
+    platform: { stringValue: "linkedin" },
+    brandId: { stringValue: "acme-corp" },
+    scheduledTime: { nullValue: null },
+    createdAt: { timestampValue: new Date().toISOString() },
+    createdBy: { stringValue: "system" },
+  });
 
   console.log("\n🏁 Seed complete.");
 }
 
-main().catch((err) => {
-  console.error("❌ Seed failed:", err.message || err);
-  process.exit(1);
-});
+main().catch(console.error);
