@@ -3,15 +3,34 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ── Helper functions ──
+    function isMember(clientId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/clients/$(clientId)/members/$(request.auth.uid));
+    }
+
+    function getMemberRole(clientId) {
+      return get(/databases/$(database)/documents/clients/$(clientId)/members/$(request.auth.uid)).data.role;
+    }
+
+    function hasRole(clientId, role) {
+      return isMember(clientId) && getMemberRole(clientId) == role;
+    }
+
     // ──────────────────────────────────────────────
-    // Clients collection: read-only for members
+    // Clients collection
     // ──────────────────────────────────────────────
     match /clients/{clientId} {
-      allow read: if request.auth != null
-        && exists(/databases/$(database)/documents/clients/$(clientId)/members/$(request.auth.uid));
+      allow read: if isMember(clientId);
       allow write: if false;
 
-      // All subcollections locked for now (posts, brands, schedules, etc.)
+      // Members subcollection (Read-only for members, Writable only by Admin SDK/Functions)
+      match /members/{memberId} {
+        allow read: if isMember(clientId);
+        allow write: if false;
+      }
+
+      // All other subcollections locked for now
       match /{document=**} {
         allow read, write: if false;
       }
