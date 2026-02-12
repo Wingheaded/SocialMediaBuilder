@@ -1,0 +1,127 @@
+/* ConfirmDialog */
+.confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: calc(var(--z-modal) + 20);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: confirmFadeIn 0.15s ease;
+}
+
+.confirm-dialog {
+    background: var(--surface-primary);
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 400px;
+    width: calc(100% - 32px);
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    animation: confirmSlideIn 0.2s ease;
+}
+
+.confirm-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    margin-bottom: 16px;
+}
+
+.confirm-icon--danger {
+    background: rgba(239, 68, 68, 0.12);
+    color: #EF4444;
+}
+
+.confirm-icon--default {
+    background: rgba(59, 130, 246, 0.12);
+    color: #3B82F6;
+}
+
+.confirm-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 8px;
+}
+
+.confirm-message {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0 0 24px;
+    line-height: 1.5;
+}
+
+.confirm-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.confirm-btn {
+    flex: 1;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: none;
+}
+
+.confirm-btn--cancel {
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.confirm-btn--cancel:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+}
+
+.confirm-btn--confirm.confirm-btn--danger {
+    background: #EF4444;
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+.confirm-btn--confirm.confirm-btn--danger:hover {
+    background: #DC2626;
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45);
+    transform: translateY(-1px);
+}
+
+.confirm-btn--confirm.confirm-btn--default {
+    background: var(--color-accent);
+    color: #FFFFFF;
+}
+
+.confirm-btn--confirm.confirm-btn--default:hover {
+    filter: brightness(1.1);
+}
+
+@keyframes confirmFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes confirmSlideIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}

@@ -2,8 +2,20 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
+import { WorkspaceProvider } from './contexts/WorkspaceContext';
 import { LoginPage } from './components/auth/LoginPage';
 import { ClientSelector } from './components/auth/ClientSelector';
+import { AppShell } from './components/layout/AppShell';
+import { PostsListView } from './components/posts/PostsListView';
+import { CalendarView } from './components/calendar/CalendarView';
+import { BrandsList } from './components/settings/BrandsList';
+import { SettingsView } from './components/settings/SettingsView';
+import { CsvImport } from './components/import/CsvImport';
+import { PostDrawerProvider } from './contexts/PostDrawerContext';
+import { GlobalPostDrawer } from './components/posts/GlobalPostDrawer';
+import { ToastProvider } from './components/common/Toast';
+import { DashboardView } from './components/dashboard/DashboardView';
 import './styles/global.css';
 
 function AppRoutes() {
@@ -21,15 +33,15 @@ function AppRoutes() {
         localStorage.setItem('selectedClient', clientId);
     };
 
+    const handleSwitchWorkspace = () => {
+        setSelectedClient(null);
+        localStorage.removeItem('selectedClient');
+    };
+
     if (loading) {
         return (
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minHeight: '100vh'
-            }}>
-                <h2>Loading...</h2>
+            <div className="loading-screen">
+                <div className="loading-spinner" />
             </div>
         );
     }
@@ -43,51 +55,36 @@ function AppRoutes() {
     }
 
     return (
-        <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<DashboardPlaceholder />} />
-            <Route path="/posts" element={<PostsPlaceholder />} />
-            <Route path="/calendar" element={<CalendarPlaceholder />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-    );
-}
-
-// Temporary placeholders
-function DashboardPlaceholder() {
-    return (
-        <div style={{ padding: '2rem' }}>
-            <h1>Dashboard</h1>
-            <p>Coming soon...</p>
-        </div>
-    );
-}
-
-function PostsPlaceholder() {
-    return (
-        <div style={{ padding: '2rem' }}>
-            <h1>Posts</h1>
-            <p>Coming soon...</p>
-        </div>
-    );
-}
-
-function CalendarPlaceholder() {
-    return (
-        <div style={{ padding: '2rem' }}>
-            <h1>Calendar</h1>
-            <p>Coming soon...</p>
-        </div>
+        <WorkspaceProvider clientId={selectedClient} onSwitchWorkspace={handleSwitchWorkspace}>
+            <PostDrawerProvider>
+                <AppShell>
+                    <Routes>
+                        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                        <Route path="/dashboard" element={<DashboardView />} />
+                        <Route path="/posts" element={<PostsListView />} />
+                        <Route path="calendar" element={<CalendarView />} />
+                        <Route path="settings" element={<SettingsView />} />
+                        <Route path="settings/brands" element={<BrandsList />} />
+                        <Route path="import" element={<CsvImport />} />
+                        <Route path="*" element={<Navigate to="/" replace />} />
+                    </Routes>
+                    <GlobalPostDrawer />
+                </AppShell>
+            </PostDrawerProvider>
+        </WorkspaceProvider>
     );
 }
 
 export default function App() {
-    console.log('App component rendering');
     return (
         <BrowserRouter>
-            <AuthProvider>
-                <AppRoutes />
-            </AuthProvider>
+            <ToastProvider>
+                <ThemeProvider>
+                    <AuthProvider>
+                        <AppRoutes />
+                    </AuthProvider>
+                </ThemeProvider>
+            </ToastProvider>
         </BrowserRouter>
     );
 }

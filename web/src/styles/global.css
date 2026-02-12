@@ -1,13 +1,15 @@
 /* Global Styles */
 @import './reset.css';
 @import './variables.css';
+@import './app.css';
 
 body {
     font-family: var(--font-family);
-    color: var(--color-charcoal);
-    background-color: var(--color-gray-50);
+    color: var(--text-primary);
+    background-color: var(--surface-secondary);
     font-size: var(--font-size-base);
     line-height: 1.6;
+    transition: background-color var(--transition-base), color var(--transition-base);
 }
 
 /* Typography */
@@ -16,23 +18,26 @@ h1 {
     font-weight: var(--font-weight-bold);
     letter-spacing: -0.02em;
     line-height: 1.2;
+    color: var(--text-primary);
 }
 
 h2 {
     font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-semibold);
     line-height: 1.3;
+    color: var(--text-primary);
 }
 
 h3 {
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-semibold);
     line-height: 1.4;
+    color: var(--text-primary);
 }
 
 small {
     font-size: var(--font-size-sm);
-    color: var(--color-gray-600);
+    color: var(--text-muted);
 }
 
 /* Utilities */
@@ -52,4 +57,23 @@ small {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border-width: 0;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--text-disabled);
+    border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
 }

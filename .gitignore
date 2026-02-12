@@ -26,3 +26,7 @@ build/
 # Logs
 *.log
 npm-debug.log*
+
+# Secrets & Local Dev
+service-account.json
+backend-test.js

@@ -29,7 +29,8 @@ service cloud.firestore {
       allow get: if isMember(clientId);
       allow list: if request.auth != null && resource.data.memberIds != null && request.auth.uid in resource.data.memberIds;
       
-      allow write: if false; // Clients created/modified via admin tools only for now
+      allow update: if isAdmin(clientId);
+      allow create, delete: if false; // Clients created via admin tools only
 
       // 1. Members: Read by members, Write by Admin only (for now)
       match /members/{memberId} {

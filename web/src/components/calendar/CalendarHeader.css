@@ -1,0 +1,42 @@
+/* CalendarHeader.css */
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--space-2);
+}
+
+.calendar-title {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-primary);
+    text-transform: capitalize;
+    /* Ensure month name is capitalized */
+}
+
+.calendar-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.calendar-nav-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    background: var(--surface-secondary);
+    padding: 2px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+}
+
+.calendar-nav-group .btn--icon {
+    border: none;
+    background: transparent;
+    width: 32px;
+    height: 32px;
+}
+
+.calendar-nav-group .btn--icon:hover {
+    background: var(--surface-hover);
+}

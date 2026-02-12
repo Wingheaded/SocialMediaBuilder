@@ -1,0 +1,37 @@
+/* Header Styles */
+.app-header {
+    position: sticky;
+    top: 0;
+    height: var(--header-height);
+    background: var(--header-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--header-border);
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--space-4);
+    transition: background var(--transition-base);
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.header-title {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+
+@media (max-width: 768px) {
+    .app-header {
+        padding: 0 var(--space-2);
+        padding-left: 56px;
+        /* Space for mobile hamburger */
+    }
+}

@@ -1,0 +1,102 @@
+.metric-card {
+    background: var(--surface-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    /* Increased padding */
+    transition: all var(--transition-fast);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    /* Ensure full height in grid */
+}
+
+.metric-card--clickable {
+    cursor: pointer;
+}
+
+.metric-card--clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    /* Softer shadow */
+    border-color: var(--border-color-hover);
+    /* Subtle border change */
+}
+
+/* Color Themes */
+.metric-card--blue .metric-icon {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3B82F6;
+}
+
+.metric-card--green .metric-icon {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10B981;
+}
+
+.metric-card--amber .metric-icon {
+    background: rgba(245, 158, 11, 0.1);
+    color: #F59E0B;
+}
+
+.metric-card--red .metric-icon {
+    background: rgba(239, 68, 68, 0.1);
+    color: #EF4444;
+}
+
+.metric-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    /* Increased space */
+}
+
+.metric-label {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+    font-weight: var(--font-weight-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.metric-icon {
+    width: 40px;
+    /* Slightly larger icon container */
+    height: 40px;
+    border-radius: 10px;
+    /* Softer corners */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.metric-value {
+    font-size: var(--font-size-3xl);
+    /* Larger value */
+    font-weight: var(--font-weight-bold);
+    color: var(--text-primary);
+    line-height: 1;
+}
+
+.metric-trend {
+    font-size: var(--font-size-xs);
+    margin-top: 8px;
+    /* Space between value and trend */
+    font-weight: var(--font-weight-medium);
+}
+
+.metric-trend--up {
+    color: var(--color-success);
+}
+
+.metric-trend--down {
+    color: var(--color-error);
+}
+
+.metric-trend--neutral {
+    color: var(--text-secondary);
+}

@@ -1,0 +1,109 @@
+/* DayCell.css */
+.day-cell {
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    min-height: 120px;
+    /* Minimum height for rows */
+    background: var(--surface-primary);
+    padding: var(--space-1);
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.day-cell:hover {
+    background: var(--surface-hover);
+}
+
+.day-cell--outside {
+    background: var(--surface-secondary);
+    color: var(--text-disabled);
+}
+
+.day-cell--today {
+    background: var(--color-accent-light);
+}
+
+.day-cell--today .day-number {
+    background: var(--color-accent);
+    color: white;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.day-header {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: var(--space-1);
+}
+
+.day-number {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    padding: 2px;
+}
+
+.day-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+/* Post Chip */
+.post-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+    background: var(--surface-primary);
+    border: 1px solid var(--border-color);
+    border-left-width: 3px;
+    /* Brand color indicator */
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.post-chip:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+    z-index: 10;
+}
+
+.post-chip-time {
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-size: 9px;
+    flex-shrink: 0;
+}
+
+.post-chip-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-primary);
+}
+
+/* Status variants */
+.post-chip--posted {
+    opacity: 0.7;
+    text-decoration: line-through;
+}
+
+.post-chip--draft {
+    border-style: dashed;
+}
+
+.post-chip--error {
+    background: var(--color-error-bg);
+}

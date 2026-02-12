@@ -1,0 +1,16 @@
+/* CalendarView.css */
+.calendar-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: var(--space-4);
+    overflow: hidden;
+    /* Grid handles scroll */
+}
+
+/* Header needs to be flex to align items */
+.calendar-view-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
