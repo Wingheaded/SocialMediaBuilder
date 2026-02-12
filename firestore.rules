@@ -20,56 +20,144 @@ service cloud.firestore {
     function isAdmin(clientId) {
       return hasRole(clientId, 'admin');
     }
-    
+
+    function isEditor(clientId) {
+      return hasRole(clientId, 'editor');
+    }
+
+    function canWritePosts(clientId) {
+      return isAdmin(clientId) || isEditor(clientId);
+    }
+
+    // Check if the current user has a pending invite for this client
+    function hasInviteForAuthEmail(clientId) {
+      return request.auth != null
+        && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/clients/$(clientId)/invites/$(request.auth.token.email.lower()));
+    }
+
+    function canSelfJoinClient(clientId) {
+      return hasInviteForAuthEmail(clientId)
+        && resource.data.memberIds != null
+        && request.resource.data.memberIds != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt'])
+        && !(request.auth.uid in resource.data.memberIds)
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+        && request.resource.data.memberIds.hasAll(resource.data.memberIds);
+    }
+
+    function canCreateSelfMembership(clientId, memberId) {
+      return request.auth != null
+        && request.auth.token.email != null
+        && memberId == request.auth.uid
+        && hasInviteForAuthEmail(clientId)
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && request.resource.data.role == get(/databases/$(database)/documents/clients/$(clientId)/invites/$(request.auth.token.email.lower())).data.role;
+    }
+
+    // ──────────────────────────────────────────────
+    // Root invite index for email-based lookup
+    // ──────────────────────────────────────────────
+    match /client_invites/{inviteKey} {
+      allow create: if request.auth != null
+        && request.resource.data.clientId is string
+        && request.resource.data.email is string
+        && request.resource.data.role in ['editor', 'viewer']
+        && request.resource.data.invitedBy == request.auth.uid
+        && isAdmin(request.resource.data.clientId);
+
+      allow read: if request.auth != null
+        && (
+          (request.auth.token.email != null && request.auth.token.email.lower() == resource.data.email.lower())
+          || isAdmin(resource.data.clientId)
+        );
+
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (
+          (request.auth.token.email != null && request.auth.token.email.lower() == resource.data.email.lower())
+          || isAdmin(resource.data.clientId)
+        );
+    }
+
+    // ──────────────────────────────────────────────
+    // Mail Collection (Top-level for Extension)
+    // ──────────────────────────────────────────────
+    match /mail/{mailId} {
+      allow create: if request.auth != null;
+      allow read, update, delete: if false;
+    }
+
     // ──────────────────────────────────────────────
     // Clients collection
     // ──────────────────────────────────────────────
     match /clients/{clientId} {
-      // Split read into get (single doc) and list (query)
+      // Allow reading the client document if you are a member
       allow get: if isMember(clientId);
-      allow list: if request.auth != null && resource.data.memberIds != null && request.auth.uid in resource.data.memberIds;
       
-      allow update: if isAdmin(clientId);
-      allow create, delete: if false; // Clients created via admin tools only
+      // Allow listing clients if you are in the memberIds array
+      allow list: if request.auth != null 
+                  && resource.data.memberIds != null 
+                  && request.auth.uid in resource.data.memberIds;
+      
+      // Update only by Admins or self-joining
+      allow update: if isAdmin(clientId) || canSelfJoinClient(clientId);
+      allow create, delete: if false; 
 
-      // 1. Members: Read by members, Write by Admin only (for now)
+      // 1. Members
       match /members/{memberId} {
         allow read: if isMember(clientId);
-        allow write: if false; 
+        // Allow creating *own* membership if you have a valid invite
+        allow create: if isAdmin(clientId) || canCreateSelfMembership(clientId, memberId);
+        allow update, delete: if isAdmin(clientId);
       }
 
-      // 2. Brands: Read by members, Write by Admin
+      // 2. Invites (Explicit subcollection rules for consistency)
+      match /invites/{inviteId} {
+        allow read: if isAdmin(clientId) 
+                    || (request.auth != null && request.auth.token.email != null && request.auth.token.email.lower() == resource.data.email.lower());
+
+        allow create: if isAdmin(clientId)
+                      && request.resource.data.clientId == clientId
+                      && request.resource.data.email == inviteId
+                      && request.resource.data.role in ['editor', 'viewer']
+                      && request.resource.data.invitedBy == request.auth.uid;
+
+        allow update: if false;
+        allow delete: if isAdmin(clientId)
+                      || (request.auth != null && request.auth.token.email != null && request.auth.token.email.lower() == resource.data.email.lower());
+      }
+
+      // 3. Brands
       match /brands/{brandId} {
         allow read: if isMember(clientId);
         allow write: if isAdmin(clientId);
       }
 
-      // 3. Posts: Read by members, Write by Admin (expand to Editors later)
+      // 4. Posts
       match /posts/{postId} {
         allow read: if isMember(clientId);
-        allow write: if isAdmin(clientId);
+        allow write: if canWritePosts(clientId);
       }
 
-      // 4. Settings: Read by members, Write by Admin
+      // 5. Settings
       match /settings/{settingId} {
         allow read: if isMember(clientId);
         allow write: if isAdmin(clientId);
       }
 
-      // 5. Audit Logs: Read by Admin only, Write by System (Functions) only
+      // 6. Audit Logs
       match /auditLogs/{logId} {
         allow read: if isAdmin(clientId);
         allow write: if false; 
       }
-
-      // Default deny for defining future collections
-      match /{document=**} {
-        allow read, write: if false;
-      }
     }
 
     // ──────────────────────────────────────────────
-    // Deny everything else by default
+    // Default Deny
     // ──────────────────────────────────────────────
     match /{document=**} {
       allow read, write: if false;

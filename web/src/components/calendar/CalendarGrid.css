@@ -29,12 +29,14 @@
 }
 
 .calendar-days {
-    flex: 1;
+    flex: 0 0 auto;
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    /* Make all rows equal height */
-    grid-auto-rows: 1fr;
+    /* Keep rows compact; don't stretch to fill container height */
+    grid-auto-rows: 84px;
+    align-content: start;
     overflow-y: auto;
+    overflow-x: hidden;
 }
 
 .calendar-loading {

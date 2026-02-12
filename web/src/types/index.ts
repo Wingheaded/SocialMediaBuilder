@@ -31,6 +31,17 @@ export interface Member {
     joinedAt: Date;
 }
 
+export type InviteRole = 'editor' | 'viewer';
+
+export interface ClientInvite {
+    id: string;
+    email: string;
+    clientId: string;
+    role: InviteRole;
+    invitedBy: string;
+    createdAt?: Date;
+}
+
 // ── Brands ──
 export interface Brand {
     id: string;

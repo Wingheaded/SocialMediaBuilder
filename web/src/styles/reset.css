@@ -24,6 +24,7 @@ ul, ol {
 
 button {
   font: inherit;
+  color: inherit;
   border: none;
   background: none;
   cursor: pointer;

@@ -2,8 +2,8 @@
 .day-cell {
     border-right: 1px solid var(--border-color);
     border-bottom: 1px solid var(--border-color);
-    min-height: 120px;
-    /* Minimum height for rows */
+    min-height: 84px;
+    min-width: 0;
     background: var(--surface-primary);
     padding: var(--space-1);
     display: flex;
@@ -39,7 +39,7 @@
 .day-header {
     display: flex;
     justify-content: flex-end;
-    margin-bottom: var(--space-1);
+    margin-bottom: 2px;
 }
 
 .day-number {
@@ -53,6 +53,7 @@
     flex-direction: column;
     gap: 2px;
     flex: 1;
+    min-width: 0;
 }
 
 /* Post Chip */
@@ -71,6 +72,8 @@
     overflow: hidden;
     box-shadow: var(--shadow-sm);
     transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    align-self: flex-start;
+    max-width: 100%;
 }
 
 .post-chip:hover {
@@ -88,6 +91,7 @@
 }
 
 .post-chip-title {
+    max-width: 14ch;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

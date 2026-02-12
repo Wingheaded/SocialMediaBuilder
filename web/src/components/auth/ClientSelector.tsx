@@ -11,10 +11,11 @@ interface ClientSelectorProps {
 }
 
 export function ClientSelector({ onClientSelected }: ClientSelectorProps) {
-    const { user } = useAuth();
+    const { user, signOut } = useAuth();
     const [clients, setClients] = useState<Client[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [hasPendingInvite, setHasPendingInvite] = useState(false);
 
     useEffect(() => {
         async function fetchClients() {
@@ -40,6 +41,17 @@ export function ClientSelector({ onClientSelected }: ClientSelectorProps) {
                 })) as Client[];
 
                 setClients(userClients);
+
+                if (userClients.length === 0 && user.email) {
+                    const pendingInviteQuery = query(
+                        collection(db, 'client_invites'),
+                        where('email', '==', user.email.trim().toLowerCase())
+                    );
+                    const pendingSnap = await getDocs(pendingInviteQuery);
+                    setHasPendingInvite(!pendingSnap.empty);
+                } else {
+                    setHasPendingInvite(false);
+                }
             } catch (err) {
                 console.error('Error fetching clients:', err);
                 setError('Failed to load clients. Please try again.');
@@ -78,7 +90,19 @@ export function ClientSelector({ onClientSelected }: ClientSelectorProps) {
             <div className="client-selector">
                 <div className="client-selector-card">
                     <h2>No Workspaces Found</h2>
-                    <p>Contact your administrator to be added to a workspace.</p>
+                    {hasPendingInvite ? (
+                        <p>Your invite is still being processed. Refresh this page in a few seconds.</p>
+                    ) : (
+                        <p>Contact your administrator to be added to a workspace.</p>
+                    )}
+                    <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 16 }}>
+                        <button className="btn btn--secondary" onClick={() => window.location.reload()}>
+                            Refresh
+                        </button>
+                        <button className="btn btn--secondary" onClick={() => signOut()}>
+                            Sign out
+                        </button>
+                    </div>
                 </div>
             </div>
         );

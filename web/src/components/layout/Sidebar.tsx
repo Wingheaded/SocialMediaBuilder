@@ -108,8 +108,8 @@ const NAV_ITEMS = [
 ];
 
 const SECONDARY_ITEMS = [
-    { path: '/settings', label: 'Settings', icon: SettingsIcon, disabled: false },
-    { path: '/settings/brands', label: 'Brands', icon: BrandsIcon, disabled: false },
+    { path: '/settings', label: 'Settings', icon: SettingsIcon, disabled: false, adminOnly: true },
+    { path: '/settings/brands', label: 'Brands', icon: BrandsIcon, disabled: false, adminOnly: true },
     { path: '/import', label: 'Import', icon: ImportIcon, disabled: false, adminOnly: true },
 ];
 
@@ -152,6 +152,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
             <NavLink
                 key={item.path}
                 to={item.path}
+                end={item.path === '/settings'}
                 className={({ isActive }) => `nav-item ${isActive ? 'nav-item--active' : ''}`}
                 title={collapsed ? item.label : undefined}
             >

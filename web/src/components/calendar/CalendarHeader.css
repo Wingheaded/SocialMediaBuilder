@@ -20,6 +20,33 @@
     gap: var(--space-3);
 }
 
+.calendar-controls .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    background: var(--surface-primary);
+    border-radius: var(--radius-md);
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.calendar-controls .btn:hover {
+    background: var(--surface-hover);
+}
+
+.calendar-controls .btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.calendar-controls .btn--sm {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
 .calendar-nav-group {
     display: flex;
     align-items: center;
@@ -31,8 +58,10 @@
 }
 
 .calendar-nav-group .btn--icon {
-    border: none;
+    padding: 0;
+    border: 1px solid transparent;
     background: transparent;
+    color: var(--text-primary);
     width: 32px;
     height: 32px;
 }

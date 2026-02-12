@@ -274,11 +274,16 @@
 }
 
 .preview-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--border-color);
     background: var(--surface-primary);
     color: var(--text-secondary);
     border-radius: 999px;
-    padding: 6px 12px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;

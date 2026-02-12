@@ -5,10 +5,11 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { useToast } from '../common/Toast';
 import { toEmbeddableImageUrl } from '../../utils/imageUrl';
+import { TeamSettings } from './TeamSettings';
 import './SettingsView.css';
 
 export function SettingsView() {
-    const { clientId, clientName, clientLogo } = useWorkspace();
+    const { clientId, clientName, clientLogo, role } = useWorkspace();
     const { toast } = useToast();
     const [name, setName] = useState(clientName);
     const [logo, setLogo] = useState(clientLogo || '');
@@ -22,6 +23,10 @@ export function SettingsView() {
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!clientId) return;
+        if (role !== 'admin') {
+            toast('Only admins can update workspace settings', 'error');
+            return;
+        }
 
         setSaving(true);
         try {
@@ -49,6 +54,11 @@ export function SettingsView() {
 
             <div className="settings-card">
                 <h2>General</h2>
+                {role !== 'admin' && (
+                    <p className="settings-note">
+                        You have read-only access to workspace settings.
+                    </p>
+                )}
                 <form onSubmit={handleSave} className="settings-form">
                     <div className="form-group">
                         <label>Workspace Name</label>
@@ -58,6 +68,7 @@ export function SettingsView() {
                             value={name}
                             onChange={e => setName(e.target.value)}
                             required
+                            disabled={role !== 'admin'}
                         />
                         <p className="form-hint">This name is visible in the sidebar and navigation.</p>
                     </div>
@@ -70,6 +81,7 @@ export function SettingsView() {
                             value={logo}
                             onChange={e => setLogo(e.target.value)}
                             placeholder="https://example.com/logo.png"
+                            disabled={role !== 'admin'}
                         />
                         <p className="form-hint">Square image recommended (PNG or JPG).</p>
                         {logo && (
@@ -86,12 +98,14 @@ export function SettingsView() {
                     </div>
 
                     <div className="form-actions">
-                        <button type="submit" className="btn btn--primary" disabled={saving || (name === clientName && logo === (clientLogo || ''))}>
+                        <button type="submit" className="btn btn--primary" disabled={role !== 'admin' || saving || (name === clientName && logo === (clientLogo || ''))}>
                             {saving ? 'Saving...' : 'Save Changes'}
                         </button>
                     </div>
                 </form>
             </div>
+
+            <TeamSettings />
         </div>
     );
 }

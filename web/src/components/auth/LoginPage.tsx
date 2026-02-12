@@ -1,20 +1,102 @@
 // Login Page Component
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import './LoginPage.css';
 
 export function LoginPage() {
-    const { signInWithGoogle } = useAuth();
+    const {
+        signInWithGoogle,
+        signInWithEmailPassword,
+        signUpWithEmailPassword,
+        sendPasswordReset,
+        authError,
+        clearAuthError,
+    } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [info, setInfo] = useState<string | null>(null);
+    const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [displayName, setDisplayName] = useState('');
+
+    useEffect(() => {
+        if (authError) {
+            setError(authError);
+        }
+    }, [authError]);
 
     const handleGoogleSignIn = async () => {
         setLoading(true);
         setError(null);
+        setInfo(null);
+        clearAuthError();
         try {
             await signInWithGoogle();
         } catch (err) {
             setError('Failed to sign in. Please try again.');
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleEmailAuth = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setLoading(true);
+        setError(null);
+        setInfo(null);
+        clearAuthError();
+
+        try {
+            if (mode === 'signin') {
+                await signInWithEmailPassword(email, password);
+            } else {
+                await signUpWithEmailPassword(email, password, displayName);
+            }
+        } catch (err: any) {
+            const code = err?.code || '';
+            if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                setError('Invalid email or password.');
+            } else if (code === 'auth/email-already-in-use') {
+                setError('This email already has an account. Use sign in instead.');
+            } else if (code === 'auth/weak-password') {
+                setError('Password must be at least 6 characters.');
+            } else if (code === 'auth/operation-not-allowed') {
+                setError('Email/password login is not enabled in Firebase Auth yet.');
+            } else {
+                setError('Authentication failed. Please try again.');
+            }
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleForgotPassword = async () => {
+        const normalizedEmail = email.trim();
+        if (!normalizedEmail) {
+            setError('Enter your email first, then click Forgot password.');
+            return;
+        }
+
+        setLoading(true);
+        setError(null);
+        setInfo(null);
+        clearAuthError();
+
+        try {
+            await sendPasswordReset(normalizedEmail);
+            setInfo('Password reset email sent. Check your inbox.');
+        } catch (err: any) {
+            const code = err?.code || '';
+            if (code === 'auth/user-not-found') {
+                setError('No account found with this email.');
+            } else if (code === 'auth/invalid-email') {
+                setError('Enter a valid email address.');
+            } else {
+                setError('Could not send reset email. Please try again.');
+            }
             console.error(err);
         } finally {
             setLoading(false);
@@ -34,6 +116,88 @@ export function LoginPage() {
                         {error}
                     </div>
                 )}
+
+                {info && (
+                    <div className="info-message" role="status">
+                        {info}
+                    </div>
+                )}
+
+                <div className="auth-mode-toggle" role="tablist" aria-label="Authentication mode">
+                    <button
+                        type="button"
+                        className={`auth-mode-btn ${mode === 'signin' ? 'auth-mode-btn--active' : ''}`}
+                        onClick={() => {
+                            setMode('signin');
+                            setError(null);
+                            setInfo(null);
+                            clearAuthError();
+                        }}
+                    >
+                        Sign in
+                    </button>
+                    <button
+                        type="button"
+                        className={`auth-mode-btn ${mode === 'signup' ? 'auth-mode-btn--active' : ''}`}
+                        onClick={() => {
+                            setMode('signup');
+                            setError(null);
+                            setInfo(null);
+                            clearAuthError();
+                        }}
+                    >
+                        Create account
+                    </button>
+                </div>
+
+                <form className="email-auth-form" onSubmit={handleEmailAuth}>
+                    {mode === 'signup' && (
+                        <input
+                            type="text"
+                            className="auth-input"
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
+                            placeholder="Full name (optional)"
+                            autoComplete="name"
+                        />
+                    )}
+                    <input
+                        type="email"
+                        className="auth-input"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Email"
+                        autoComplete="email"
+                        required
+                    />
+                    <input
+                        type="password"
+                        className="auth-input"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Password"
+                        autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                        minLength={6}
+                        required
+                    />
+                    {mode === 'signin' && (
+                        <button
+                            type="button"
+                            className="forgot-password-link"
+                            onClick={handleForgotPassword}
+                            disabled={loading}
+                        >
+                            Forgot password?
+                        </button>
+                    )}
+                    <button type="submit" disabled={loading} className="email-signin-button">
+                        {loading ? 'Please wait...' : mode === 'signin' ? 'Sign in with Email' : 'Create account'}
+                    </button>
+                </form>
+
+                <div className="login-divider" aria-hidden="true">
+                    <span>or</span>
+                </div>
 
                 <button
                     onClick={handleGoogleSignIn}
@@ -71,7 +235,7 @@ export function LoginPage() {
                 </button>
 
                 <p className="login-footer">
-                    Sign in to manage your social media content calendar
+                    Sign in to manage your social media content calendar.
                 </p>
             </div>
         </div>

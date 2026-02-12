@@ -27,6 +27,13 @@
     padding-bottom: var(--space-2);
 }
 
+.settings-note {
+    margin-top: calc(var(--space-2) * -1);
+    margin-bottom: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
 .settings-form {
     display: flex;
     flex-direction: column;

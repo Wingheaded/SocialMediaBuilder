@@ -40,6 +40,129 @@
     font-size: var(--font-size-sm);
 }
 
+.info-message {
+    background-color: #DCFCE7;
+    color: #166534;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-sm);
+}
+
+.auth-mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: var(--space-2);
+}
+
+.auth-mode-btn {
+    border: 1px solid var(--border-color);
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+}
+
+.auth-mode-btn--active {
+    border-color: var(--color-accent);
+    background: var(--color-accent-light);
+    color: var(--color-accent);
+}
+
+.email-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: var(--space-2);
+}
+
+.auth-input {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+}
+
+.auth-input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-light);
+}
+
+.email-signin-button {
+    width: 100%;
+    border: none;
+    background: var(--color-accent);
+    color: var(--text-inverse);
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.forgot-password-link {
+    align-self: flex-end;
+    border: none;
+    background: transparent;
+    color: var(--color-accent);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    padding: 0;
+}
+
+.forgot-password-link:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.forgot-password-link:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.email-signin-button:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
+
+.email-signin-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.login-divider {
+    margin: var(--space-2) 0;
+    position: relative;
+    text-align: center;
+}
+
+.login-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.login-divider span {
+    position: relative;
+    background: var(--color-white);
+    padding: 0 10px;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
 .google-signin-button {
     display: flex;
     align-items: center;

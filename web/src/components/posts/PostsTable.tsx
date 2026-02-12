@@ -230,6 +230,8 @@ export function PostsTable({ posts, loading, onRowClick }: PostsTableProps) {
                                 <button
                                     type="button"
                                     className="preview-btn"
+                                    aria-label={`Preview ${post.postId}`}
+                                    title="Preview post"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         if (tooltip.post?.id === post.id) {
@@ -239,7 +241,10 @@ export function PostsTable({ posts, loading, onRowClick }: PostsTableProps) {
                                         showTooltip(post);
                                     }}
                                 >
-                                    Preview
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
                                 </button>
                             </td>
                             <td className="col-media">
