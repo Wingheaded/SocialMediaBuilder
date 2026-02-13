@@ -2,6 +2,8 @@
     padding: var(--space-6);
     max-width: 1200px;
     margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .import-card {
@@ -9,6 +11,8 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     padding: var(--space-6);
+    width: 100%;
+    min-width: 0;
 }
 
 .import-guidelines {
@@ -17,6 +21,7 @@
     border-radius: var(--radius-md);
     padding: var(--space-4);
     margin-bottom: var(--space-6);
+    min-width: 0;
 }
 
 .guidelines-header {
@@ -47,6 +52,7 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     padding: var(--space-3);
+    min-width: 0;
 }
 
 .guideline-block h3,
@@ -60,6 +66,14 @@
     flex-direction: column;
     gap: 6px;
     color: var(--text-secondary);
+}
+
+.guideline-block li,
+.guidelines-columns,
+.brand-ids-box,
+.workspaces-help {
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .guidelines-columns {
@@ -239,7 +253,38 @@
 }
 
 @media (max-width: 900px) {
+    .csv-import-page {
+        padding: var(--space-2);
+    }
+
+    .import-card {
+        padding: var(--space-3);
+    }
+
+    .guidelines-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .template-download-btn {
+        width: 100%;
+    }
+
     .guidelines-grid {
         grid-template-columns: 1fr;
+    }
+
+    .brand-list {
+        grid-template-columns: 1fr;
+    }
+
+    .upload-area {
+        padding: var(--space-4);
+    }
+
+    .preview-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-2);
     }
 }

@@ -50,3 +50,11 @@
 .search-input-clear:hover {
     color: var(--text-primary);
 }
+
+@media (max-width: 768px) {
+    .search-input {
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+    }
+}

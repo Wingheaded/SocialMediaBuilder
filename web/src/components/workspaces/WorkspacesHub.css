@@ -162,6 +162,8 @@
 .workspace-meta {
     font-size: var(--font-size-xs);
     color: var(--text-muted);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .workspace-actions {
@@ -215,11 +217,44 @@
 }
 
 @media (max-width: 900px) {
+    .workspaces-hub {
+        padding: var(--space-2);
+    }
+
     .workspaces-create-grid {
         grid-template-columns: 1fr;
     }
 
     .workspaces-owner-email {
         grid-column: 1;
+    }
+
+    .workspaces-list-header h2 {
+        font-size: var(--font-size-2xl);
+    }
+
+    .workspace-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .workspace-open-btn,
+    .workspace-delete-btn {
+        width: 100%;
+        min-width: 0;
+        margin-left: 0;
+    }
+
+    .workspace-meta--id {
+        display: none;
+    }
+
+    .workspace-card {
+        padding: var(--space-2);
+    }
+
+    /* Ensure last card isn't cut off */
+    .workspaces-hub {
+        padding-bottom: var(--space-8);
     }
 }

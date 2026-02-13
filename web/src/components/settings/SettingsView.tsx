@@ -49,7 +49,7 @@ export function SettingsView() {
     const [name, setName] = useState(clientName);
     const [logo, setLogo] = useState(clientLogo || '');
     const [saving, setSaving] = useState(false);
-    const [notificationPreferences, setNotificationPreferences] = useState<Record<NotificationPreferenceKey, boolean>>(DEFAULT_NOTIFICATION_PREFERENCES);
+    const [notificationPreferences, setNotificationPreferences] = useState<WorkspaceNotificationPreferences>(DEFAULT_NOTIFICATION_PREFERENCES);
     const [notificationsSaving, setNotificationsSaving] = useState(false);
 
     useEffect(() => {
@@ -183,7 +183,29 @@ export function SettingsView() {
                 <p className="settings-note">Control which workflow emails are sent for this workspace.</p>
 
                 <form onSubmit={handleSaveNotifications} className="settings-form">
-                    <div className="settings-toggle-list">
+                    <div className="settings-toggle-group">
+                        <label className="settings-toggle-row settings-toggle-row--highlight">
+                            <div>
+                                <div className="settings-toggle-label">Critical updates only</div>
+                                <div className="settings-toggle-description">
+                                    Only send emails for Rejected, Error, and Posted events. Suppresses pending approval and change note emails to reduce noise.
+                                </div>
+                            </div>
+                            <input
+                                type="checkbox"
+                                checked={notificationPreferences.criticalOnly ?? false}
+                                onChange={(event) => {
+                                    setNotificationPreferences((prev) => ({
+                                        ...prev,
+                                        criticalOnly: event.target.checked,
+                                    }));
+                                }}
+                                disabled={!canEditWorkspace || notificationsSaving}
+                            />
+                        </label>
+                    </div>
+
+                    <div className={`settings-toggle-list ${notificationPreferences.criticalOnly ? 'settings-toggle-list--disabled' : ''}`}>
                         {NOTIFICATION_OPTIONS.map((option) => (
                             <label key={option.key} className="settings-toggle-row">
                                 <div>
@@ -200,7 +222,7 @@ export function SettingsView() {
                                             [option.key]: checked,
                                         }));
                                     }}
-                                    disabled={!canEditWorkspace || notificationsSaving}
+                                    disabled={!canEditWorkspace || notificationsSaving || notificationPreferences.criticalOnly}
                                 />
                             </label>
                         ))}

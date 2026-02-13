@@ -12,16 +12,12 @@ interface DayCellProps {
     onPostClick: (post: Post) => void;
     onDayClick: (date: Date) => void;
     canCreatePosts: boolean;
+    weekday?: string;
 }
 
 function PostChip({ post, onClick }: { post: Post; onClick: (e: React.MouseEvent) => void }) {
     const { brands } = useBrands();
     const brand = brands.find(b => b.id === post.brandId);
-
-    // Determine color based on status or brand? 
-    // PRD says "color-coded chips by brand" in task.md, but let's stick to status or brand color.
-    // Let's use brand color for the border/dot, and status style for opacity/background?
-    // Actually, simple colored pills by brand is easiest to distinguish visually.
 
     const brandColor = brand?.color || 'var(--text-muted)';
 
@@ -41,7 +37,7 @@ function PostChip({ post, onClick }: { post: Post; onClick: (e: React.MouseEvent
     );
 }
 
-export function DayCell({ date, posts, isCurrentMonth, isToday, onPostClick, onDayClick, canCreatePosts }: DayCellProps) {
+export function DayCell({ date, posts, isCurrentMonth, isToday, onPostClick, onDayClick, canCreatePosts, weekday }: DayCellProps) {
     return (
         <div
             className={`day-cell ${!isCurrentMonth ? 'day-cell--outside' : ''} ${isToday ? 'day-cell--today' : ''} ${!canCreatePosts ? 'day-cell--readonly' : ''}`}
@@ -51,7 +47,7 @@ export function DayCell({ date, posts, isCurrentMonth, isToday, onPostClick, onD
             }}
         >
             <div className="day-header">
-                <span className="day-number">{format(date, 'd')}</span>
+                <span className="day-number" data-weekday={weekday}>{format(date, 'd')}</span>
                 {/* Only show 'Add' on hover? or clickable area is the whole cell */}
             </div>
 

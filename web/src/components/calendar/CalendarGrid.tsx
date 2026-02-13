@@ -77,6 +77,7 @@ export function CalendarGrid({ currentDate, posts, loading, onPostClick, onDayCl
                             onPostClick={onPostClick}
                             onDayClick={onDayClick}
                             canCreatePosts={canCreatePosts}
+                            weekday={format(day, 'EEEE')}
                         />
                     );
                 })}

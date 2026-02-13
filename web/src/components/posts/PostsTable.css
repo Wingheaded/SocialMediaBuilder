@@ -375,15 +375,60 @@
 /* Responsive */
 @media (max-width: 768px) {
 
+    .posts-table-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .posts-table {
+        table-layout: fixed;
+        min-width: 100%;
+    }
+
     .col-format,
     .col-date,
-    .col-preview {
+    .col-preview,
+    .col-link,
+    .col-media {
         display: none;
+    }
+
+    .col-id {
+        width: 50px;
+    }
+
+    .col-platform {
+        width: 44px;
+    }
+
+    .col-brand {
+        width: 100px;
+    }
+
+    .col-status {
+        width: 100px;
+    }
+
+    .col-title {
+        min-width: 0;
+        width: auto;
     }
 
     .posts-table th,
     .posts-table td {
         padding: 10px 8px;
+    }
+
+    .brand-name,
+    .post-title,
+    .post-copy-preview {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .post-copy-preview {
+        display: none;
     }
 }
 

@@ -33,10 +33,26 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     /* Keep rows compact; don't stretch to fill container height */
-    grid-auto-rows: 84px;
+    grid-auto-rows: minmax(84px, auto);
     align-content: start;
     overflow-y: auto;
     overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+    .calendar-weekdays {
+        display: none;
+        /* Hide weekdays on mobile list view */
+    }
+
+    .calendar-days {
+        display: flex;
+        flex-direction: column;
+        grid-auto-rows: auto;
+        padding-bottom: var(--space-8);
+        gap: 1px;
+        background: var(--border-color);
+    }
 }
 
 .calendar-loading {

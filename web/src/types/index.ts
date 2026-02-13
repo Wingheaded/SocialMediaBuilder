@@ -35,7 +35,10 @@ export type NotificationPreferenceKey =
     | 'postPosted'
     | 'postError';
 
-export type WorkspaceNotificationPreferences = Partial<Record<NotificationPreferenceKey, boolean>>;
+export type WorkspaceNotificationPreferences = Partial<Record<NotificationPreferenceKey, boolean>> & {
+    criticalOnly?: boolean;
+};
+export type NotificationDeliveryMode = 'all' | 'critical_only';
 
 export interface CreateWorkspaceInput {
     name: string;
@@ -134,6 +137,11 @@ export interface Post {
     postedAt?: Date | null;
     publishedUrl?: string;    // Platform-agnostic (replaces linkedinUrl)
     error?: string;
+
+    // Notification Metadata (Anti-spam)
+    lastNotifiedAt?: {
+        changeNotes?: number; // Timestamp ms
+    };
 
     // Metadata
     createdAt: Date;

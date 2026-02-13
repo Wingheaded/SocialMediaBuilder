@@ -4,6 +4,10 @@
     gap: var(--space-4);
 }
 
+.team-section {
+    min-width: 0;
+}
+
 .team-section h3 {
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-semibold);
@@ -110,6 +114,10 @@
         grid-template-columns: 1fr;
     }
 
+    .team-invite-form .btn {
+        width: 100%;
+    }
+
     .team-row {
         flex-direction: column;
         align-items: flex-start;
@@ -117,10 +125,16 @@
 
     .team-member-actions {
         width: 100%;
+        flex-wrap: wrap;
     }
 
     .team-role-select,
-    .team-remove-btn {
+    .team-remove-btn,
+    .team-action-btn {
         flex: 1;
+    }
+
+    .settings-card {
+        padding-bottom: var(--space-8);
     }
 }

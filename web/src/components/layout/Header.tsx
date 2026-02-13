@@ -7,6 +7,7 @@ const PAGE_TITLES: Record<string, string> = {
     '/posts': 'Posts',
     '/calendar': 'Calendar',
     '/settings': 'Settings',
+    '/settings/brands': 'Brands',
     '/import': 'Import',
     '/workspaces': 'Workspaces',
 };

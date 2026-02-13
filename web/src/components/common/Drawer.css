@@ -81,5 +81,12 @@
 @media (max-width: 600px) {
     .drawer {
         width: 100vw;
+        height: 100dvh;
+        bottom: auto;
+        /* Use height control instead of bottom anchor */
+    }
+
+    .drawer-body {
+        padding-bottom: var(--space-8);
     }
 }

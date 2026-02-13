@@ -94,6 +94,12 @@ function isNotificationEnabled(
     preferences: WorkspaceNotificationPreferences,
     key: NotificationPreferenceKey,
 ): boolean {
+    // Critical Only Mode: Only allow rejected, error, and posted events
+    if (preferences.criticalOnly) {
+        const CRITICAL_KEYS: NotificationPreferenceKey[] = ['postRejected', 'postError', 'postPosted'];
+        if (!CRITICAL_KEYS.includes(key)) return false;
+    }
+
     const value = preferences[key];
     if (typeof value === 'boolean') return value;
     return DEFAULT_NOTIFICATION_PREFERENCES[key];
@@ -104,19 +110,19 @@ async function getWorkspaceMembers(clientId: string): Promise<MemberNotification
 
     const members: MemberNotification[] = [];
     snap.docs.forEach((memberDoc) => {
-            const data = memberDoc.data();
-            const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
-            const role = data.role as Member['role'];
+        const data = memberDoc.data();
+        const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
+        const role = data.role as Member['role'];
 
-            if (!email || !role) return;
+        if (!email || !role) return;
 
-            members.push({
-                id: memberDoc.id,
-                email,
-                role,
-                displayName: typeof data.displayName === 'string' ? data.displayName : undefined,
-            });
+        members.push({
+            id: memberDoc.id,
+            email,
+            role,
+            displayName: typeof data.displayName === 'string' ? data.displayName : undefined,
         });
+    });
 
     return members;
 }
@@ -175,6 +181,8 @@ async function queueEmail(to: string[], subject: string, html: string): Promise<
     });
 }
 
+const CHANGE_NOTES_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
+
 async function notifyChangeNotesOnCreate(clientId: string, post: Omit<Post, 'id' | 'createdAt' | 'updatedAt'>): Promise<void> {
     const changeNotes = post.changeNotes?.trim();
     if (!changeNotes) return;
@@ -221,6 +229,15 @@ async function notifyChangeNotesOnUpdate(
     actorUserId: string | undefined,
     changeNotes: string,
 ): Promise<void> {
+    // 1. Check debounce/cooldown
+    if (post.lastNotifiedAt?.changeNotes) {
+        const timeSinceLast = Date.now() - post.lastNotifiedAt.changeNotes;
+        if (timeSinceLast < CHANGE_NOTES_COOLDOWN_MS) {
+            console.log(`Skipping change notes notification: cooldown active (${Math.round(timeSinceLast / 1000)}s / ${CHANGE_NOTES_COOLDOWN_MS / 1000}s)`);
+            return;
+        }
+    }
+
     const [workspaceMeta, members] = await Promise.all([
         getWorkspaceMeta(clientId),
         getWorkspaceMembers(clientId),
@@ -255,6 +272,15 @@ async function notifyChangeNotesOnUpdate(
             </div>
         `
     );
+
+    // Update lastNotifiedAt (Change Notes)
+    try {
+        await updateDoc(postDoc(clientId, post.id), {
+            'lastNotifiedAt.changeNotes': Date.now()
+        });
+    } catch (e) {
+        console.warn('Failed to update lastNotifiedAt timestamp', e);
+    }
 }
 
 async function notifyStatusChange(

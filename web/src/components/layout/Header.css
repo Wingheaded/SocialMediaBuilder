@@ -31,7 +31,11 @@
 @media (max-width: 768px) {
     .app-header {
         padding: 0 var(--space-2);
-        padding-left: 56px;
-        /* Space for mobile hamburger */
+        padding-left: 68px;
+    }
+
+    .header-title {
+        font-size: var(--font-size-2xl);
+        line-height: 1.2;
     }
 }

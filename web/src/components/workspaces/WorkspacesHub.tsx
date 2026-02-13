@@ -302,7 +302,7 @@ export function WorkspacesHub() {
                                     </span>
                                 </div>
                                 <p className="workspace-meta">Slug: {workspace.slug || workspace.id}</p>
-                                <p className="workspace-meta">Internal ID: {workspace.id}</p>
+                                <p className="workspace-meta workspace-meta--id">Internal ID: {workspace.id}</p>
                                 <p className="workspace-meta">Members: {(workspace.memberIds || []).length}</p>
                                 <div className="workspace-actions">
                                     {workspace.id === activeClientId ? (

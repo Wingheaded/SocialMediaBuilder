@@ -88,3 +88,15 @@
     color: var(--text-muted);
     font-size: var(--font-size-sm);
 }
+
+@media (max-width: 768px) {
+    .activity-header {
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-start;
+    }
+
+    .activity-time {
+        margin-left: 0;
+    }
+}

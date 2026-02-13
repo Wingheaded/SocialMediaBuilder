@@ -365,13 +365,13 @@
 .mobile-menu-trigger {
     display: none;
     position: fixed;
-    top: 14px;
+    top: 12px;
     left: var(--space-2);
     z-index: calc(var(--z-sidebar) - 1);
     background: var(--surface-primary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 8px;
+    padding: 10px;
     color: var(--text-primary);
     cursor: pointer;
     box-shadow: var(--shadow-md);
@@ -401,6 +401,11 @@
 
     .mobile-menu-trigger {
         display: flex;
+    }
+
+    .mobile-menu-trigger svg {
+        width: 22px;
+        height: 22px;
     }
 
     .sidebar-overlay {
