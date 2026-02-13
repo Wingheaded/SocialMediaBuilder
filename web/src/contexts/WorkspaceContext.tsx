@@ -14,6 +14,7 @@ interface WorkspaceContextType {
     role: Member['role'];
     loading: boolean;
     switchWorkspace: () => void;
+    selectWorkspace: (clientId: string) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextType | null>(null);
@@ -21,10 +22,11 @@ const WorkspaceContext = createContext<WorkspaceContextType | null>(null);
 interface WorkspaceProviderProps {
     clientId: string;
     onSwitchWorkspace: () => void;
+    onSelectWorkspace: (clientId: string) => void;
     children: ReactNode;
 }
 
-export function WorkspaceProvider({ clientId, onSwitchWorkspace, children }: WorkspaceProviderProps) {
+export function WorkspaceProvider({ clientId, onSwitchWorkspace, onSelectWorkspace, children }: WorkspaceProviderProps) {
     const { user } = useAuth();
     const [clientName, setClientName] = useState('');
     const [clientLogo, setClientLogo] = useState<string | undefined>(undefined);
@@ -65,9 +67,10 @@ export function WorkspaceProvider({ clientId, onSwitchWorkspace, children }: Wor
             clientId,
             clientName,
             clientLogo,
-            role,
-            loading,
-            switchWorkspace: onSwitchWorkspace
+                role,
+                loading,
+                switchWorkspace: onSwitchWorkspace,
+                selectWorkspace: onSelectWorkspace,
         }}>
             {children}
         </WorkspaceContext.Provider>

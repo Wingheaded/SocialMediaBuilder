@@ -8,6 +8,7 @@ const PAGE_TITLES: Record<string, string> = {
     '/calendar': 'Calendar',
     '/settings': 'Settings',
     '/import': 'Import',
+    '/workspaces': 'Workspaces',
 };
 
 export function Header() {

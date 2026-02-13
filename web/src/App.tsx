@@ -18,12 +18,15 @@ import { PostDrawerProvider } from './contexts/PostDrawerContext';
 import { GlobalPostDrawer } from './components/posts/GlobalPostDrawer';
 import { ToastProvider } from './components/common/Toast';
 import { DashboardView } from './components/dashboard/DashboardView';
+import { WorkspacesHub } from './components/workspaces/WorkspacesHub';
 import { acceptPendingInvitesForUser } from './services/invites';
 import { db } from './lib/firebase';
+import { canManageWorkspace, canProvisionWorkspaces, getPlatformRole } from './permissions/acl';
 import './styles/global.css';
 
 function WorkspaceRoutes() {
     const { role, loading } = useWorkspace();
+    const { user } = useAuth();
 
     if (loading) {
         return (
@@ -33,7 +36,9 @@ function WorkspaceRoutes() {
         );
     }
 
-    const isAdmin = role === 'admin';
+    const isAdmin = canManageWorkspace(role);
+    const platformRole = getPlatformRole(user?.email, user?.isSuperAdmin);
+    const isSuperAdmin = canProvisionWorkspaces(platformRole);
 
     return (
         <Routes>
@@ -44,6 +49,7 @@ function WorkspaceRoutes() {
             <Route path="settings" element={isAdmin ? <SettingsView /> : <Navigate to="/dashboard" replace />} />
             <Route path="settings/brands" element={isAdmin ? <BrandsList /> : <Navigate to="/dashboard" replace />} />
             <Route path="import" element={isAdmin ? <CsvImport /> : <Navigate to="/dashboard" replace />} />
+            <Route path="workspaces" element={isSuperAdmin ? <WorkspacesHub /> : <Navigate to="/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
     );
@@ -171,7 +177,7 @@ function AppRoutes() {
     }
 
     return (
-        <WorkspaceProvider clientId={selectedClient} onSwitchWorkspace={handleSwitchWorkspace}>
+        <WorkspaceProvider clientId={selectedClient} onSwitchWorkspace={handleSwitchWorkspace} onSelectWorkspace={handleClientSelected}>
             <PostDrawerProvider>
                 <AppShell>
                     <WorkspaceRoutes />

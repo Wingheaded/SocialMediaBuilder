@@ -16,6 +16,22 @@
     background: var(--surface-hover);
 }
 
+.day-cell--readonly {
+    cursor: default;
+}
+
+.day-cell--readonly:hover {
+    background: var(--surface-primary);
+}
+
+.day-cell--readonly.day-cell--outside:hover {
+    background: var(--surface-secondary);
+}
+
+.day-cell--readonly.day-cell--today:hover {
+    background: var(--color-accent-light);
+}
+
 .day-cell--outside {
     background: var(--surface-secondary);
     color: var(--text-disabled);

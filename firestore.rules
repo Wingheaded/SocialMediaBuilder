@@ -21,6 +21,14 @@ service cloud.firestore {
       return hasRole(clientId, 'admin');
     }
 
+    // Platform-level role (set as Firebase Auth custom claim).
+    // Used for tenant/workspace provisioning flows that should never be available
+    // to regular workspace admins/editors/viewers.
+    function isSuperAdmin() {
+      return request.auth != null
+        && request.auth.token.super_admin == true;
+    }
+
     function isEditor(clientId) {
       return hasRole(clientId, 'editor');
     }
@@ -96,16 +104,21 @@ service cloud.firestore {
     // ──────────────────────────────────────────────
     match /clients/{clientId} {
       // Allow reading the client document if you are a member
-      allow get: if isMember(clientId);
+      // or a platform super admin.
+      allow get: if isMember(clientId) || isSuperAdmin();
       
       // Allow listing clients if you are in the memberIds array
-      allow list: if request.auth != null 
+      allow list: if isSuperAdmin() || (
+                  request.auth != null 
                   && resource.data.memberIds != null 
-                  && request.auth.uid in resource.data.memberIds;
+                  && request.auth.uid in resource.data.memberIds
+                );
       
       // Update only by Admins or self-joining
       allow update: if isAdmin(clientId) || canSelfJoinClient(clientId);
-      allow create, delete: if false; 
+      // Workspace creation/deletion is intentionally blocked from client apps.
+      // Provisioning must happen via trusted backend (Admin SDK / Callable Function).
+      allow create, delete: if false;
 
       // 1. Members
       match /members/{memberId} {
@@ -141,6 +154,11 @@ service cloud.firestore {
       match /posts/{postId} {
         allow read: if isMember(clientId);
         allow write: if canWritePosts(clientId);
+
+        match /comments/{commentId} {
+          allow read: if isMember(clientId);
+          allow create, update, delete: if canWritePosts(clientId);
+        }
       }
 
       // 5. Settings
@@ -152,7 +170,8 @@ service cloud.firestore {
       // 6. Audit Logs
       match /auditLogs/{logId} {
         allow read: if isAdmin(clientId);
-        allow write: if false; 
+        allow create: if canWritePosts(clientId);
+        allow update, delete: if false;
       }
     }
 

@@ -37,6 +37,22 @@
     background: var(--surface-primary);
 }
 
+.team-member-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.team-role-select {
+    min-width: 110px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.team-remove-btn {
+    min-width: 86px;
+}
+
 .team-row:last-child {
     border-bottom: none;
 }
@@ -97,5 +113,14 @@
     .team-row {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .team-member-actions {
+        width: 100%;
+    }
+
+    .team-role-select,
+    .team-remove-btn {
+        flex: 1;
     }
 }

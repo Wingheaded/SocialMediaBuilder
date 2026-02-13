@@ -1,6 +1,8 @@
 // PostForm — full post editing form
 import { useState, useEffect } from 'react';
 import { useBrands } from '../../hooks/useBrands';
+import { useWorkspace } from '../../contexts/WorkspaceContext';
+import { getAvailableStatusTransitions } from '../../permissions/postTransitions';
 import { StatusBadge } from './StatusBadge';
 import { validatePost } from '../../utils/validation';
 import { MONTHS } from '../../types';
@@ -29,6 +31,9 @@ const FORMAT_OPTIONS: { value: PostFormat; label: string }[] = [
 const STATUS_OPTIONS: { value: PostStatus; label: string }[] = [
     { value: 'draft', label: 'Draft' },
     { value: 'ready', label: 'Ready' },
+    { value: 'pending_approval', label: 'Pending Approval' },
+    { value: 'approved', label: 'Approved' },
+    { value: 'rejected', label: 'Rejected' },
     { value: 'scheduled', label: 'Scheduled' },
     { value: 'posted', label: 'Posted' },
     { value: 'error', label: 'Error' },
@@ -40,6 +45,7 @@ interface PostFormProps {
     onCancel: () => void;
     saving?: boolean;
     initialDate?: Date | null;
+    readOnly?: boolean;
 }
 
 function toDateInputValue(date: Date | null | undefined): string {
@@ -53,8 +59,9 @@ function fromDateInputValue(val: string): Date | null {
     return val ? new Date(val) : null;
 }
 
-export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFormProps) {
+export function PostForm({ post, onSave, onCancel, saving, initialDate, readOnly = false }: PostFormProps) {
     const { brands } = useBrands();
+    const { role } = useWorkspace();
 
     const [form, setForm] = useState<FormData>(() => ({
         postId: post?.postId || '',
@@ -135,6 +142,7 @@ export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFo
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (readOnly) return;
 
         const validationErrors = validatePost(form);
         if (validationErrors.length > 0) {
@@ -153,6 +161,8 @@ export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFo
         touched.has(field) && errors[field] ? errors[field] : null;
 
     const isNew = !post;
+    const transitionBaseStatus: PostStatus = post?.status || 'draft';
+    const allowedStatuses = new Set(getAvailableStatusTransitions(role, transitionBaseStatus));
 
     const copyToClipboard = async () => {
         if (!form.copy) return;
@@ -167,6 +177,13 @@ export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFo
 
     return (
         <form className="post-form" onSubmit={handleSubmit}>
+            {readOnly && (
+                <div className="post-form-readonly-note">
+                    Viewer access: this post is read-only.
+                </div>
+            )}
+
+            <fieldset className="post-form-fields" disabled={readOnly || saving}>
             {/* ── Identity Row ── */}
             <div className="form-row form-row--2col">
                 <div className="form-group">
@@ -252,6 +269,7 @@ export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFo
                             type="button"
                             className={`btn-icon-copy ${copied ? 'btn-icon-copy--success' : ''}`}
                             onClick={copyToClipboard}
+                            disabled={readOnly || saving}
                             title="Copy to clipboard"
                         >
                             {copied ? (
@@ -320,11 +338,15 @@ export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFo
                             type="button"
                             className={`status-option ${form.status === s.value ? 'status-option--active' : ''}`}
                             onClick={() => updateField('status', s.value)}
+                            disabled={readOnly || saving || !allowedStatuses.has(s.value)}
                         >
                             <StatusBadge status={s.value} size="sm" />
                         </button>
                     ))}
                 </div>
+                {!isNew && (
+                    <span className="form-hint">Some status transitions are restricted by approval workflow rules.</span>
+                )}
             </div>
 
             {/* ── Conditional status fields ── */}
@@ -388,7 +410,10 @@ export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFo
 
             {/* ── Change Notes ── */}
             <div className="form-group">
-                <label className="form-label">Change Notes</label>
+                <label className="form-label">
+                    Change Notes
+                    {form.status === 'rejected' && <span className="required">*</span>}
+                </label>
                 <textarea
                     className="form-textarea"
                     value={form.changeNotes}
@@ -397,15 +422,18 @@ export function PostForm({ post, onSave, onCancel, saving, initialDate }: PostFo
                     rows={2}
                 />
             </div>
+            </fieldset>
 
             {/* ── Actions ── */}
             <div className="form-actions">
                 <button type="button" className="btn btn--secondary" onClick={onCancel} disabled={saving}>
-                    Cancel
+                    {readOnly ? 'Close' : 'Cancel'}
                 </button>
-                <button type="submit" className="btn btn--primary" disabled={saving}>
-                    {saving ? 'Saving...' : isNew ? 'Create Post' : 'Save Changes'}
-                </button>
+                {!readOnly && (
+                    <button type="submit" className="btn btn--primary" disabled={saving}>
+                        {saving ? 'Saving...' : isNew ? 'Create Post' : 'Save Changes'}
+                    </button>
+                )}
             </div>
         </form>
     );

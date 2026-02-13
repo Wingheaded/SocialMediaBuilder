@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { usePosts } from '../../hooks/usePosts';
+import { useWorkspace } from '../../contexts/WorkspaceContext';
+import { canWritePosts, isReadOnlyRole } from '../../permissions/acl';
 import { MetricCard } from './MetricCard';
 import { RecentActivity } from './RecentActivity';
 import { OverdueAlert } from './OverdueAlert';
@@ -7,12 +9,16 @@ import './DashboardView.css';
 
 export function DashboardView() {
     const { posts, loading, error } = usePosts();
+    const { role } = useWorkspace();
     const navigate = useNavigate();
+    const canManagePosts = canWritePosts(role);
+    const isViewerMode = isReadOnlyRole(role);
 
     // Compute simple metrics
     const totalPosts = posts.length;
     const scheduledCount = posts.filter(p => p.status === 'scheduled').length;
     const postedCount = posts.filter(p => p.status === 'posted').length;
+    const pendingApprovalCount = posts.filter(p => p.status === 'pending_approval').length;
     const errorCount = posts.filter(p => p.status === 'error').length;
 
     // Recent activity: simply the last 5 updated posts
@@ -34,10 +40,11 @@ export function DashboardView() {
     return (
         <div className="dashboard-view">
             <h1 className="dashboard-title">Dashboard</h1>
+            {isViewerMode && (
+                <p className="dashboard-subtitle">Viewer mode: you can review content, but editing is disabled.</p>
+            )}
 
-            <h1 className="dashboard-title">Dashboard</h1>
-
-            <OverdueAlert count={overdueCount} />
+            {canManagePosts && <OverdueAlert count={overdueCount} />}
 
             <div className="metrics-grid">
                 <MetricCard
@@ -52,7 +59,7 @@ export function DashboardView() {
                         </svg>
                     }
                     color="blue"
-                    onClick={() => navigate('/posts?status=scheduled')}
+                    onClick={canManagePosts ? () => navigate('/posts?status=scheduled') : undefined}
                 />
                 <MetricCard
                     label="Published Posts"
@@ -64,7 +71,19 @@ export function DashboardView() {
                         </svg>
                     }
                     color="green"
-                    onClick={() => navigate('/posts?status=posted')}
+                    onClick={canManagePosts ? () => navigate('/posts?status=posted') : undefined}
+                />
+                <MetricCard
+                    label="Pending Approval"
+                    value={pendingApprovalCount}
+                    icon={
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 6v6l4 2" />
+                        </svg>
+                    }
+                    color="amber"
+                    onClick={canManagePosts ? () => navigate('/posts?status=pending_approval') : undefined}
                 />
                 <MetricCard
                     label="Errors"
@@ -77,7 +96,7 @@ export function DashboardView() {
                         </svg>
                     }
                     color="red"
-                    onClick={() => navigate('/posts?status=error')}
+                    onClick={canManagePosts ? () => navigate('/posts?status=error') : undefined}
                 />
                 <MetricCard
                     label="Total Posts"
@@ -91,7 +110,7 @@ export function DashboardView() {
                             <polyline points="10 9 9 9 8 9" />
                         </svg>
                     }
-                    color="amber"
+                    color="blue"
                     onClick={() => navigate('/posts')}
                 />
             </div>

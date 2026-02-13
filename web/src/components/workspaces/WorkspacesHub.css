@@ -1,0 +1,225 @@
+.workspaces-hub {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.workspaces-hub h1 {
+    margin: 0;
+    font-size: var(--font-size-3xl);
+    color: var(--text-primary);
+}
+
+.workspaces-hub p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.workspaces-create,
+.workspaces-list,
+.workspaces-hub-card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--surface-primary);
+    padding: var(--space-4);
+}
+
+.workspaces-create {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.workspaces-create h2,
+.workspaces-list h2 {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.workspaces-create-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.workspaces-help {
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+.workspaces-field-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+}
+
+.workspaces-field-error {
+    display: block;
+    margin-top: 6px;
+    font-size: var(--font-size-xs);
+    color: var(--color-error);
+}
+
+.workspaces-owner-email {
+    grid-column: 1 / span 2;
+}
+
+.workspaces-error {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--color-error);
+    border-radius: var(--radius-md);
+    background: var(--color-error-bg);
+    color: var(--color-error);
+    font-size: var(--font-size-sm);
+}
+
+.workspaces-create .btn {
+    width: fit-content;
+}
+
+.workspaces-create .form-input--error {
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-error) 30%, transparent);
+}
+
+.workspaces-create .form-input--error:focus {
+    outline: none;
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 20%, transparent);
+}
+
+.workspaces-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.workspaces-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.workspaces-list-header span {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.workspaces-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-2);
+}
+
+.workspace-card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    background: var(--surface-secondary);
+}
+
+.workspace-card--active {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 1px var(--color-accent-light);
+}
+
+.workspace-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+}
+
+.workspace-card-head h3 {
+    margin: 0;
+    font-size: var(--font-size-base);
+    color: var(--text-primary);
+}
+
+.workspace-status {
+    text-transform: capitalize;
+    font-size: var(--font-size-xs);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+.workspace-status--active {
+    color: var(--color-success);
+}
+
+.workspace-status--inactive {
+    color: var(--color-error);
+}
+
+.workspace-meta {
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+}
+
+.workspace-actions {
+    margin-top: var(--space-1);
+    display: flex;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.workspace-open-btn {
+    min-width: 170px;
+}
+
+.workspaces-muted {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.workspace-delete-btn {
+    border: 1px solid color-mix(in srgb, var(--color-error) 40%, transparent);
+    background: var(--color-error-bg);
+    color: var(--color-error);
+    margin-left: auto;
+}
+
+.workspace-delete-btn:hover:not(:disabled) {
+    filter: brightness(0.98);
+}
+
+.workspaces-hub-card {
+    margin-top: var(--space-1);
+}
+
+.workspaces-hub-card h2 {
+    margin: 0 0 var(--space-2);
+    color: var(--text-primary);
+}
+
+.workspaces-hub-card ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-secondary);
+    display: grid;
+    gap: 6px;
+}
+
+.workspaces-hub-denied {
+    padding: var(--space-6);
+    color: var(--color-error);
+}
+
+@media (max-width: 900px) {
+    .workspaces-create-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .workspaces-owner-email {
+        grid-column: 1;
+    }
+}

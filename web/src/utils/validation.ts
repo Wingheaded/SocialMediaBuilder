@@ -35,6 +35,10 @@ export function validatePost(post: Partial<Post>): ValidationError[] {
         errors.push({ field: 'error', message: 'Error description is required for "Error" status' });
     }
 
+    if (post.status === 'rejected' && !post.changeNotes?.trim()) {
+        errors.push({ field: 'changeNotes', message: 'Change notes are required for "Rejected" status' });
+    }
+
     return errors;
 }
 

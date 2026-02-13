@@ -6,6 +6,7 @@ export interface User {
     email: string | null;
     displayName: string | null;
     photoURL: string | null;
+    isSuperAdmin?: boolean;
 }
 
 // ── Multi-Tenant ──
@@ -18,8 +19,43 @@ export interface Client {
     status: 'active' | 'inactive';
     memberIds: string[];
     enabledPlatforms?: Platform[];
+    notificationPreferences?: WorkspaceNotificationPreferences;
     createdAt: Date;
+    createdBy?: string;
+    ownerUid?: string;
     updatedAt?: Date;
+}
+
+export type NotificationPreferenceKey =
+    | 'postChangeNotesCreate'
+    | 'postChangeNotesUpdate'
+    | 'postPendingApproval'
+    | 'postApproved'
+    | 'postRejected'
+    | 'postPosted'
+    | 'postError';
+
+export type WorkspaceNotificationPreferences = Partial<Record<NotificationPreferenceKey, boolean>>;
+
+export interface CreateWorkspaceInput {
+    name: string;
+    slug?: string;
+    logo?: string;
+    timezone?: string;
+    ownerEmail?: string;
+}
+
+export interface CreateWorkspaceResult {
+    workspaceId: string;
+    slug?: string;
+}
+
+export interface DeleteWorkspaceInput {
+    workspaceId: string;
+}
+
+export interface DeleteWorkspaceResult {
+    deleted: boolean;
 }
 
 export interface Member {
@@ -40,6 +76,7 @@ export interface ClientInvite {
     role: InviteRole;
     invitedBy: string;
     createdAt?: Date;
+    expiresAt?: Date;
 }
 
 // ── Brands ──
@@ -52,7 +89,15 @@ export interface Brand {
 }
 
 // ── Posts (PRD §4.2) ──
-export type PostStatus = 'draft' | 'ready' | 'scheduled' | 'posted' | 'error';
+export type PostStatus =
+    | 'draft'
+    | 'ready'
+    | 'pending_approval'
+    | 'approved'
+    | 'rejected'
+    | 'scheduled'
+    | 'posted'
+    | 'error';
 
 export type Platform = 'linkedin' | 'instagram' | 'facebook' | 'tiktok' | 'youtube';
 
@@ -97,6 +142,15 @@ export interface Post {
     updatedBy?: string;
 }
 
+export interface PostComment {
+    id: string;
+    message: string;
+    createdBy: string;
+    createdByEmail?: string;
+    createdByName?: string;
+    createdAt?: Date;
+}
+
 // ── Filters ──
 export interface PostFilters {
     month?: string;
@@ -120,6 +174,9 @@ export interface Settings {
 export const STATUS_CONFIG: Record<PostStatus, { label: string; color: string; bgColor: string }> = {
     draft: { label: 'Draft', color: 'var(--color-draft)', bgColor: 'var(--color-draft-bg)' },
     ready: { label: 'Ready', color: 'var(--color-ready)', bgColor: 'var(--color-ready-bg)' },
+    pending_approval: { label: 'Pending Approval', color: 'var(--color-warning)', bgColor: 'var(--color-warning-bg)' },
+    approved: { label: 'Approved', color: 'var(--color-success)', bgColor: 'var(--color-success-bg)' },
+    rejected: { label: 'Rejected', color: 'var(--color-error)', bgColor: 'var(--color-error-bg)' },
     scheduled: { label: 'Scheduled', color: 'var(--color-scheduled)', bgColor: 'var(--color-scheduled-bg)' },
     posted: { label: 'Posted', color: 'var(--color-success)', bgColor: 'var(--color-success-bg)' },
     error: { label: 'Error', color: 'var(--color-error)', bgColor: 'var(--color-error-bg)' },

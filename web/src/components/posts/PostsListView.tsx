@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { usePosts } from '../../hooks/usePosts';
 import { usePostDrawer } from '../../contexts/PostDrawerContext';
+import { useWorkspace } from '../../contexts/WorkspaceContext';
+import { canWritePosts } from '../../permissions/acl';
 import { PostFilters } from './PostFilters';
 import { PostsTable } from './PostsTable';
 import { SearchInput } from '../common/SearchInput';
@@ -11,6 +13,7 @@ import './PostsListView.css';
 
 export function PostsListView() {
     const location = useLocation();
+    const { role } = useWorkspace();
     const [filters, setFilters] = useState<Filters>({});
 
     // Parse URL params on mount
@@ -24,17 +27,23 @@ export function PostsListView() {
         }
     }, [location.search]);
     const { posts, loading, error } = usePosts(filters);
-    const { openCreate, openEdit } = usePostDrawer();
+    const { openCreate, openEdit, openView } = usePostDrawer();
+    const canMutatePosts = canWritePosts(role);
 
     const handleSearch = (search: string) => {
         setFilters(prev => ({ ...prev, search: search || undefined }));
     };
 
     const handleRowClick = (post: Post) => {
-        openEdit(post);
+        if (canMutatePosts) {
+            openEdit(post);
+            return;
+        }
+        openView(post);
     };
 
     const handleNewPost = () => {
+        if (!canMutatePosts) return;
         openCreate();
     };
 
@@ -54,9 +63,11 @@ export function PostsListView() {
                     <span className="posts-count">
                         {loading ? '...' : `${posts.length} post${posts.length !== 1 ? 's' : ''}`}
                     </span>
-                    <button className="btn btn--primary" onClick={handleNewPost}>
-                        + New Post
-                    </button>
+                    {canMutatePosts && (
+                        <button className="btn btn--primary" onClick={handleNewPost}>
+                            + New Post
+                        </button>
+                    )}
                 </div>
             </div>
 

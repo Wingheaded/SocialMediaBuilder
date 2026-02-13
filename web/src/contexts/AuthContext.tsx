@@ -71,13 +71,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
         });
 
-        const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
+        const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
             if (firebaseUser) {
+                let isSuperAdmin = false;
+                try {
+                    const tokenResult = await firebaseUser.getIdTokenResult();
+                    isSuperAdmin = tokenResult.claims.super_admin === true;
+                } catch (tokenError) {
+                    console.warn('Failed to read auth token claims:', tokenError);
+                }
+
                 setUser({
                     uid: firebaseUser.uid,
                     email: firebaseUser.email,
                     displayName: firebaseUser.displayName,
-                    photoURL: firebaseUser.photoURL
+                    photoURL: firebaseUser.photoURL,
+                    isSuperAdmin,
                 });
             } else {
                 setUser(null);

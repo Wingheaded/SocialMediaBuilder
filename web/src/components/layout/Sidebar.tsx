@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { UserMenu } from './UserMenu';
 import { CreatePostButton } from '../common/CreatePostButton';
+import { canManageWorkspace, canProvisionWorkspaces, canWritePosts, getPlatformRole } from '../../permissions/acl';
 import './Sidebar.css';
 
 function DashboardIcon() {
@@ -67,6 +68,18 @@ function ImportIcon() {
     );
 }
 
+function WorkspacesIcon() {
+    return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <path d="M17 14h4" />
+            <path d="M19 12v4" />
+        </svg>
+    );
+}
+
 function CollapseIcon() {
     return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -108,6 +121,7 @@ const NAV_ITEMS = [
 ];
 
 const SECONDARY_ITEMS = [
+    { path: '/workspaces', label: 'Workspaces', icon: WorkspacesIcon, disabled: false, superAdminOnly: true },
     { path: '/settings', label: 'Settings', icon: SettingsIcon, disabled: false, adminOnly: true },
     { path: '/settings/brands', label: 'Brands', icon: BrandsIcon, disabled: false, adminOnly: true },
     { path: '/import', label: 'Import', icon: ImportIcon, disabled: false, adminOnly: true },
@@ -121,6 +135,8 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [workspaceLogoFailed, setWorkspaceLogoFailed] = useState(false);
     const location = useLocation();
+    const platformRole = getPlatformRole(user?.email, user?.isSuperAdmin);
+    const canAccessWorkspaceProvisioning = canProvisionWorkspaces(platformRole);
 
     useEffect(() => {
         setMobileOpen(false);
@@ -130,11 +146,15 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         setWorkspaceLogoFailed(false);
     }, [clientLogo]);
 
-    const renderNavItem = (item: typeof NAV_ITEMS[0] & { adminOnly?: boolean }) => {
+    const renderNavItem = (item: typeof NAV_ITEMS[0] & { adminOnly?: boolean; superAdminOnly?: boolean }) => {
         const Icon = item.icon;
 
         // Admin only check
-        if (item.adminOnly && role !== 'admin') {
+        if (item.adminOnly && !canManageWorkspace(role)) {
+            return null;
+        }
+
+        if (item.superAdminOnly && !canAccessWorkspaceProvisioning) {
             return null;
         }
 
@@ -198,7 +218,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
 
             <nav className="sidebar-nav">
                 <div className="nav-section">
-                    <CreatePostButton collapsed={collapsed} />
+                    {canWritePosts(role) && <CreatePostButton collapsed={collapsed} />}
                     {!collapsed && <span className="nav-section-title">Menu</span>}
                     {NAV_ITEMS.map(renderNavItem)}
                 </div>

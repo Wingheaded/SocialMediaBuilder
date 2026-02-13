@@ -15,6 +15,8 @@ import {
 import { db } from '../lib/firebase';
 import type { ClientInvite, InviteRole, User } from '../types';
 
+const INVITE_EXPIRY_DAYS = 14;
+
 function normalizeEmail(email: string): string {
     return email.trim().toLowerCase();
 }
@@ -28,8 +30,27 @@ function rootInviteDocRef(clientId: string, email: string) {
     return doc(db, 'client_invites', `${clientId}__${normalizedEmail}`);
 }
 
-export async function createInvite(clientId: string, email: string, role: InviteRole, invitedBy: string): Promise<void> {
+function computeInviteExpiryDate(): Date {
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + INVITE_EXPIRY_DAYS);
+    return expiresAt;
+}
+
+function isInviteExpired(invite: { expiresAt?: Date | null }): boolean {
+    if (!invite.expiresAt) return false;
+    return invite.expiresAt.getTime() <= Date.now();
+}
+
+export async function createInvite(
+    clientId: string,
+    email: string,
+    role: InviteRole,
+    invitedBy: string,
+    workspaceName?: string
+): Promise<void> {
     const normalizedEmail = normalizeEmail(email);
+    const safeWorkspaceName = workspaceName?.trim() || 'your workspace';
+    const expiresAt = computeInviteExpiryDate();
 
     // 1. Create the invite document
     try {
@@ -39,6 +60,7 @@ export async function createInvite(clientId: string, email: string, role: Invite
             role,
             invitedBy,
             createdAt: serverTimestamp(),
+            expiresAt,
         });
 
         await setDoc(rootInviteDocRef(clientId, normalizedEmail), {
@@ -47,6 +69,7 @@ export async function createInvite(clientId: string, email: string, role: Invite
             role,
             invitedBy,
             createdAt: serverTimestamp(),
+            expiresAt,
         });
     } catch (error) {
         console.error("Error creating invite document in Firestore:", error);
@@ -58,12 +81,13 @@ export async function createInvite(clientId: string, email: string, role: Invite
         await addDoc(collection(db, 'mail'), {
             to: normalizedEmail,
             message: {
-                subject: 'You have been invited to Social Media Tracker',
+                subject: `You were invited to ${safeWorkspaceName} on Social Media Tracker`,
                 html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                         <h2>Welcome!</h2>
-                        <p>You have been invited to join a workspace on <strong>Social Media Tracker</strong>.</p>
+                        <p>You have been invited to join <strong>${safeWorkspaceName}</strong> on <strong>Social Media Tracker</strong>.</p>
                         <p>Role: <strong>${role}</strong></p>
+                        <p>This invite expires in <strong>${INVITE_EXPIRY_DAYS} days</strong>.</p>
                         <div style="margin: 24px 0;">
                             <a href="${window.location.origin}" style="background-color: #000; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 4px;">
                                 Accept Invitation
@@ -94,6 +118,7 @@ export async function listInvites(clientId: string): Promise<ClientInvite[]> {
         id: inviteDoc.id,
         ...inviteDoc.data(),
         createdAt: inviteDoc.data().createdAt?.toDate?.() || undefined,
+        expiresAt: inviteDoc.data().expiresAt?.toDate?.() || undefined,
     })) as ClientInvite[];
 }
 
@@ -121,6 +146,7 @@ export async function acceptPendingInvitesForUser(user: User): Promise<number> {
         const inviteData = inviteSnap.data();
         const clientId = inviteData.clientId as string;
         const role = inviteData.role as InviteRole;
+        const expiresAt = inviteData.expiresAt?.toDate?.() || null;
 
         if (!clientId || !role) continue;
 
@@ -128,10 +154,27 @@ export async function acceptPendingInvitesForUser(user: User): Promise<number> {
         const clientRef = doc(db, 'clients', clientId);
         const clientInviteRef = inviteDocRef(clientId, normalizedEmail);
 
+        if (isInviteExpired({ expiresAt })) {
+            try {
+                await deleteDoc(inviteRef);
+                await deleteDoc(clientInviteRef);
+            } catch {
+                // no-op
+            }
+            continue;
+        }
+
         try {
             const accepted = await runTransaction(db, async (tx) => {
                 const inviteDoc = await tx.get(inviteRef);
                 if (!inviteDoc.exists()) return false;
+
+                const clientSnap = await tx.get(clientRef);
+                if (!clientSnap.exists()) {
+                    tx.delete(inviteRef);
+                    tx.delete(clientInviteRef);
+                    return false;
+                }
 
                 tx.set(memberRef, {
                     userId: user.uid,
@@ -159,6 +202,7 @@ export async function acceptPendingInvitesForUser(user: User): Promise<number> {
             // Ignore cleanup failures intentionally.
             try {
                 await deleteDoc(inviteRef);
+                await deleteDoc(clientInviteRef);
             } catch {
                 // no-op
             }

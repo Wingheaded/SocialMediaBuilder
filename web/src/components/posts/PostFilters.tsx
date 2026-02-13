@@ -7,6 +7,9 @@ import './PostFilters.css';
 const STATUS_OPTIONS: { value: PostStatus; label: string }[] = [
     { value: 'draft', label: 'Draft' },
     { value: 'ready', label: 'Ready' },
+    { value: 'pending_approval', label: 'Pending Approval' },
+    { value: 'approved', label: 'Approved' },
+    { value: 'rejected', label: 'Rejected' },
     { value: 'scheduled', label: 'Scheduled' },
     { value: 'posted', label: 'Posted' },
     { value: 'error', label: 'Error' },

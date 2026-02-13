@@ -1,6 +1,6 @@
 // Client Selector Component
 import { useEffect, useState } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Client } from '../../types';
@@ -16,6 +16,8 @@ export function ClientSelector({ onClientSelected }: ClientSelectorProps) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [hasPendingInvite, setHasPendingInvite] = useState(false);
+    const [pendingWorkspaceNames, setPendingWorkspaceNames] = useState<string[]>([]);
+    const [hasExpiredInvite, setHasExpiredInvite] = useState(false);
 
     useEffect(() => {
         async function fetchClients() {
@@ -48,9 +50,41 @@ export function ClientSelector({ onClientSelected }: ClientSelectorProps) {
                         where('email', '==', user.email.trim().toLowerCase())
                     );
                     const pendingSnap = await getDocs(pendingInviteQuery);
-                    setHasPendingInvite(!pendingSnap.empty);
+
+                    const activeInvites = pendingSnap.docs.filter((inviteDoc) => {
+                        const expiresAt = inviteDoc.data().expiresAt?.toDate?.() as Date | undefined;
+                        if (!expiresAt) return true;
+                        return expiresAt.getTime() > Date.now();
+                    });
+
+                    setHasPendingInvite(activeInvites.length > 0);
+                    setHasExpiredInvite(pendingSnap.docs.length > 0 && activeInvites.length === 0);
+
+                    if (activeInvites.length > 0) {
+                        const clientIds = Array.from(new Set(
+                            activeInvites
+                                .map((inviteDoc) => inviteDoc.data().clientId)
+                                .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+                        ));
+
+                        const clientDocs = await Promise.all(
+                            clientIds.map((clientId) => getDoc(doc(db, 'clients', clientId)))
+                        );
+
+                        const names = clientDocs
+                            .filter((clientDoc) => clientDoc.exists())
+                            .map((clientDoc) => clientDoc.data().name as string)
+                            .filter(Boolean)
+                            .sort((a, b) => a.localeCompare(b));
+
+                        setPendingWorkspaceNames(names);
+                    } else {
+                        setPendingWorkspaceNames([]);
+                    }
                 } else {
                     setHasPendingInvite(false);
+                    setHasExpiredInvite(false);
+                    setPendingWorkspaceNames([]);
                 }
             } catch (err) {
                 console.error('Error fetching clients:', err);
@@ -91,9 +125,23 @@ export function ClientSelector({ onClientSelected }: ClientSelectorProps) {
                 <div className="client-selector-card">
                     <h2>No Workspaces Found</h2>
                     {hasPendingInvite ? (
-                        <p>Your invite is still being processed. Refresh this page in a few seconds.</p>
+                        <>
+                            <p>Your invite is still being processed. Refresh this page in a few seconds.</p>
+                            {pendingWorkspaceNames.length > 0 && (
+                                <div className="pending-invite-box">
+                                    <p className="pending-invite-title">Pending workspace invites</p>
+                                    <ul>
+                                        {pendingWorkspaceNames.map((workspaceName) => (
+                                            <li key={workspaceName}>{workspaceName}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                        </>
+                    ) : hasExpiredInvite ? (
+                        <p>Your invite has expired. Ask an admin to resend your invite.</p>
                     ) : (
-                        <p>Contact your administrator to be added to a workspace.</p>
+                        <p>No active invite was found for your email. Your previous invite may be revoked or expired. Ask an admin to resend it.</p>
                     )}
                     <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 16 }}>
                         <button className="btn btn--secondary" onClick={() => window.location.reload()}>

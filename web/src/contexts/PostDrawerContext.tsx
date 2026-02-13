@@ -6,9 +6,10 @@ interface PostDrawerContextType {
     isOpen: boolean;
     post: Post | null;
     initialDate: Date | null;
-    mode: 'create' | 'edit';
+    mode: 'create' | 'edit' | 'view';
     openCreate: (date?: Date) => void;
     openEdit: (post: Post) => void;
+    openView: (post: Post) => void;
     close: () => void;
 }
 
@@ -18,7 +19,7 @@ export function PostDrawerProvider({ children }: { children: ReactNode }) {
     const [isOpen, setIsOpen] = useState(false);
     const [post, setPost] = useState<Post | null>(null);
     const [initialDate, setInitialDate] = useState<Date | null>(null);
-    const [mode, setMode] = useState<'create' | 'edit'>('create');
+    const [mode, setMode] = useState<'create' | 'edit' | 'view'>('create');
 
     const openCreate = (date?: Date) => {
         setPost(null);
@@ -34,6 +35,13 @@ export function PostDrawerProvider({ children }: { children: ReactNode }) {
         setIsOpen(true);
     };
 
+    const openView = (post: Post) => {
+        setPost(post);
+        setInitialDate(null);
+        setMode('view');
+        setIsOpen(true);
+    };
+
     const close = () => {
         setIsOpen(false);
         setPost(null);
@@ -41,7 +49,7 @@ export function PostDrawerProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <PostDrawerContext.Provider value={{ isOpen, post, initialDate, mode, openCreate, openEdit, close }}>
+        <PostDrawerContext.Provider value={{ isOpen, post, initialDate, mode, openCreate, openEdit, openView, close }}>
             {children}
         </PostDrawerContext.Provider>
     );

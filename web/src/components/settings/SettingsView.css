@@ -40,6 +40,41 @@
     gap: var(--space-4);
 }
 
+.settings-toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.settings-toggle-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--surface-secondary);
+}
+
+.settings-toggle-label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+}
+
+.settings-toggle-description {
+    margin-top: 2px;
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+}
+
+.settings-toggle-row input[type="checkbox"] {
+    margin-top: 2px;
+    width: 18px;
+    height: 18px;
+}
+
 .logo-preview {
     margin-top: var(--space-2);
     padding: var(--space-2);

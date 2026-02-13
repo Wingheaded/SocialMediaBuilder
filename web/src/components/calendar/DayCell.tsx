@@ -11,6 +11,7 @@ interface DayCellProps {
     isToday: boolean;
     onPostClick: (post: Post) => void;
     onDayClick: (date: Date) => void;
+    canCreatePosts: boolean;
 }
 
 function PostChip({ post, onClick }: { post: Post; onClick: (e: React.MouseEvent) => void }) {
@@ -40,11 +41,14 @@ function PostChip({ post, onClick }: { post: Post; onClick: (e: React.MouseEvent
     );
 }
 
-export function DayCell({ date, posts, isCurrentMonth, isToday, onPostClick, onDayClick }: DayCellProps) {
+export function DayCell({ date, posts, isCurrentMonth, isToday, onPostClick, onDayClick, canCreatePosts }: DayCellProps) {
     return (
         <div
-            className={`day-cell ${!isCurrentMonth ? 'day-cell--outside' : ''} ${isToday ? 'day-cell--today' : ''}`}
-            onClick={() => onDayClick(date)}
+            className={`day-cell ${!isCurrentMonth ? 'day-cell--outside' : ''} ${isToday ? 'day-cell--today' : ''} ${!canCreatePosts ? 'day-cell--readonly' : ''}`}
+            onClick={() => {
+                if (!canCreatePosts) return;
+                onDayClick(date);
+            }}
         >
             <div className="day-header">
                 <span className="day-number">{format(date, 'd')}</span>
