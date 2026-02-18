@@ -20,12 +20,13 @@ interface CalendarGridProps {
     loading: boolean;
     onPostClick: (post: Post) => void;
     onDayClick: (date: Date) => void;
+    onPostDrop: (postId: string, newDate: Date) => void;
     canCreatePosts: boolean;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function CalendarGrid({ currentDate, posts, loading, onPostClick, onDayClick, canCreatePosts }: CalendarGridProps) {
+export function CalendarGrid({ currentDate, posts, loading, onPostClick, onDayClick, onPostDrop, canCreatePosts }: CalendarGridProps) {
     // Generate all days to display in the grid
     const days = useMemo(() => {
         const monthStart = startOfMonth(currentDate);
@@ -76,6 +77,7 @@ export function CalendarGrid({ currentDate, posts, loading, onPostClick, onDayCl
                             isToday={isSameDay(day, new Date())}
                             onPostClick={onPostClick}
                             onDayClick={onDayClick}
+                            onPostDrop={onPostDrop}
                             canCreatePosts={canCreatePosts}
                             weekday={format(day, 'EEEE')}
                         />

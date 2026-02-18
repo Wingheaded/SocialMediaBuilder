@@ -9,11 +9,18 @@
     display: flex;
     flex-direction: column;
     cursor: pointer;
-    transition: background var(--transition-fast);
+    transition: background var(--transition-fast), border-color var(--transition-fast);
+    border: 2px solid transparent;
 }
 
 .day-cell:hover {
     background: var(--surface-hover);
+}
+
+.day-cell--drag-over {
+    background: var(--color-accent-light) !important;
+    border-color: var(--color-accent);
+    border-radius: var(--radius-sm);
 }
 
 .day-cell--readonly {
@@ -87,9 +94,14 @@
     cursor: pointer;
     overflow: hidden;
     box-shadow: var(--shadow-sm);
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast);
     align-self: flex-start;
     max-width: 100%;
+}
+
+.post-chip--dragging {
+    opacity: 0.4;
+    transform: scale(0.97);
 }
 
 .post-chip:hover {
