@@ -14,6 +14,7 @@ import { CalendarView } from './components/calendar/CalendarView';
 import { BrandsList } from './components/settings/BrandsList';
 import { SettingsView } from './components/settings/SettingsView';
 import { CsvImport } from './components/import/CsvImport';
+import GeneratorView from './components/ai-generator/GeneratorView';
 import { PostDrawerProvider } from './contexts/PostDrawerContext';
 import { GlobalPostDrawer } from './components/posts/GlobalPostDrawer';
 import { ToastProvider } from './components/common/Toast';
@@ -46,6 +47,7 @@ function WorkspaceRoutes() {
             <Route path="/dashboard" element={<DashboardView />} />
             <Route path="/posts" element={<PostsListView />} />
             <Route path="calendar" element={<CalendarView />} />
+            <Route path="generate" element={<GeneratorView />} />
             <Route path="settings" element={isAdmin ? <SettingsView /> : <Navigate to="/dashboard" replace />} />
             <Route path="settings/brands" element={isAdmin ? <BrandsList /> : <Navigate to="/dashboard" replace />} />
             <Route path="import" element={isAdmin ? <CsvImport /> : <Navigate to="/dashboard" replace />} />

@@ -215,3 +215,11 @@ exports.deleteWorkspace = onCall(async (request) => {
 
   return { deleted: true };
 });
+
+const { generateAIContent } = require('./src/generateAIContent');
+const { generateAIImage } = require('./src/generateAIImage');
+const { generateInspirationSources } = require('./src/generateInspirationSources');
+
+exports.generateAIContent = generateAIContent;
+exports.generateAIImage = generateAIImage;
+exports.generateInspirationSources = generateInspirationSources;

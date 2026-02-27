@@ -10,6 +10,7 @@ const PAGE_TITLES: Record<string, string> = {
     '/settings/brands': 'Brands',
     '/import': 'Import',
     '/workspaces': 'Workspaces',
+    '/generate': 'AI Generator',
 };
 
 export function Header() {

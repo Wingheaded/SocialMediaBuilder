@@ -1,5 +1,9 @@
 {
   "projects": {
-    "default": "social-tracker-dev"
-  }
+    "default": "social-tracker-dev",
+    "staging": "social-tracker-staging",
+    "production": "social-tracker-prod"
+  },
+  "targets": {},
+  "etags": {}
 }

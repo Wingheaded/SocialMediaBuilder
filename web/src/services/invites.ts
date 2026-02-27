@@ -197,15 +197,6 @@ export async function acceptPendingInvitesForUser(user: User): Promise<number> {
             if (accepted) acceptedCount += 1;
         } catch (error) {
             console.warn(`Skipping invite for client '${clientId}' due to acceptance error`, error);
-
-            // Clean up stale root invite so users don't get stuck on "pending invite" forever.
-            // Ignore cleanup failures intentionally.
-            try {
-                await deleteDoc(inviteRef);
-                await deleteDoc(clientInviteRef);
-            } catch {
-                // no-op
-            }
         }
     }
 

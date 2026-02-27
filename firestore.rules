@@ -105,7 +105,7 @@ service cloud.firestore {
     match /clients/{clientId} {
       // Allow reading the client document if you are a member
       // or a platform super admin.
-      allow get: if isMember(clientId) || isSuperAdmin();
+      allow get: if isMember(clientId) || isSuperAdmin() || hasInviteForAuthEmail(clientId);
       
       // Allow listing clients if you are in the memberIds array
       allow list: if isSuperAdmin() || (

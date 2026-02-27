@@ -10,6 +10,8 @@ export interface User {
 }
 
 // ── Multi-Tenant ──
+export type PostingDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
 export interface Client {
     id: string;
     name: string;
@@ -20,6 +22,14 @@ export interface Client {
     memberIds: string[];
     enabledPlatforms?: Platform[];
     notificationPreferences?: WorkspaceNotificationPreferences;
+
+    // Cadence: which days of the week this workspace posts (defaults Mon-Fri)
+    postingDays?: PostingDay[];
+
+    // AI Integration Settings
+    aiBrandConfig?: any; // To be explicitly typed later or left dynamic
+    aiInspirationSources?: any[]; // To be explicitly typed later or left dynamic
+
     createdAt: Date;
     createdBy?: string;
     ownerUid?: string;
@@ -102,9 +112,16 @@ export type PostStatus =
     | 'posted'
     | 'error';
 
-export type Platform = 'linkedin' | 'instagram' | 'facebook' | 'tiktok' | 'youtube';
+export type Platform = 'linkedin' | 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'x';
 
 export type PostFormat = 'image' | 'video' | 'carousel' | 'reel' | 'story' | 'text';
+
+export type StrategicGoal =
+    | 'thoughtLeadership'
+    | 'brandAwareness'
+    | 'leadGeneration'
+    | 'communityEngagement'
+    | 'onlinePresence';
 
 export const MONTHS = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -137,6 +154,16 @@ export interface Post {
     postedAt?: Date | null;
     publishedUrl?: string;    // Platform-agnostic (replaces linkedinUrl)
     error?: string;
+    strategicGoal?: StrategicGoal;
+
+    // AI Generation Metadata
+    aiMeta?: {
+        model?: string;
+        promptVersion?: string;
+        sourceRefs?: string[];
+        inputType?: string;
+        generationTimestamp?: Date;
+    };
 
     // Notification Metadata (Anti-spam)
     lastNotifiedAt?: {

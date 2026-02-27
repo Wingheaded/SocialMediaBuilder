@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // AI-generated images: authenticated users can read
+    match /workspaces/{workspaceId}/aigenerated/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only Admin SDK (Cloud Functions) can write
+    }
+    // Default: deny all client access
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
