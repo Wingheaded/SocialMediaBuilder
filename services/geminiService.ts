@@ -1,7 +1,7 @@
 
 import { GoogleGenAI, Modality, HarmCategory, HarmBlockThreshold, Type } from "@google/genai";
 import { InputType, ImageType, PostContent, InspirationSource, Platform, PlatformContent, InstagramContent, StrategicGoal } from "../types";
-import { getSystemInstruction } from "../config/brandConfig";
+import { brandConfig, getSystemInstruction } from "../config/brandConfig";
 
 // --- CONFIGURATION ---
 const aiconfig = {
@@ -46,6 +46,87 @@ Texto do Ficheiro: "${userInput}"`;
     }
     
     return prompt;
+};
+
+const isInstagramContent = (content: PlatformContent): content is InstagramContent => {
+    return typeof content === 'object' && content !== null && 'caption' in content && 'hashtags' in content;
+};
+
+const cleanupPotentialUrl = (value: string): string => {
+    return value.replace(/[)\],.!?;:]+$/g, '');
+};
+
+const normalizeUrl = (rawUrl: string): string | null => {
+    const trimmed = cleanupPotentialUrl(rawUrl.trim());
+    if (!trimmed) return null;
+
+    try {
+        const parsed = new URL(trimmed);
+        const hostname = parsed.hostname.toLowerCase().replace(/^www\./, '');
+        const pathname = parsed.pathname.replace(/\/+$/, '') || '/';
+        return `${hostname}${pathname}${parsed.search}`;
+    } catch {
+        return null;
+    }
+};
+
+const extractUrls = (text: string): string[] => {
+    const urlRegex = /https?:\/\/[^\s)\]}>,"']+/gi;
+    return text.match(urlRegex) ?? [];
+};
+
+const buildAllowedUrlSet = (params: {
+    userInput: string;
+    inputType: InputType;
+    ctaLink?: string;
+    source?: InspirationSource;
+}): Set<string> => {
+    const allowedRawUrls = new Set<string>([
+        brandConfig.companyUrl,
+        ...Object.values(brandConfig.partnerBrands),
+    ]);
+
+    if (params.ctaLink) {
+        allowedRawUrls.add(params.ctaLink);
+    }
+
+    if (params.source?.url) {
+        allowedRawUrls.add(params.source.url);
+    }
+
+    if (params.inputType === InputType.URL) {
+        allowedRawUrls.add(params.userInput);
+    }
+
+    const normalizedAllowed = new Set<string>();
+    allowedRawUrls.forEach((url) => {
+        const normalized = normalizeUrl(url);
+        if (normalized) {
+            normalizedAllowed.add(normalized);
+        }
+    });
+
+    return normalizedAllowed;
+};
+
+const assertOnlyAllowedUrls = (postContent: PlatformContent, allowedUrls: Set<string>): void => {
+    const textToScan = isInstagramContent(postContent)
+        ? `${postContent.caption}\n${postContent.hashtags}`
+        : postContent;
+
+    const foundUrls = extractUrls(textToScan);
+    if (foundUrls.length === 0) {
+        return;
+    }
+
+    const disallowed = foundUrls.filter((url) => {
+        const normalized = normalizeUrl(url);
+        return normalized !== null && !allowedUrls.has(normalized);
+    });
+
+    if (disallowed.length > 0) {
+        throw new Error(`A IA gerou links não autorizados (${disallowed.join(', ')}). Use apenas links válidos e explícitos.`);
+    }
 };
 
 // --- HELPER FUNCTIONS ---
@@ -132,6 +213,7 @@ export const generateContent = async (params: GenerateContentParams): Promise<Po
         uploadedImageBase64, 
         enableWebSearch 
     } = params;
+    const allowedUrls = buildAllowedUrlSet({ userInput, inputType, ctaLink, source });
 
     if (!process.env.API_KEY) {
         throw new Error("Chave de API não encontrada. Por favor, certifique-se de que está definida nas suas variáveis de ambiente.");
@@ -146,6 +228,7 @@ export const generateContent = async (params: GenerateContentParams): Promise<Po
         if (userInput.startsWith('OCR_PDF::')) {
             textContentResult = await generateTextFromOcr(userInput, ai);
             const linkedinText = textContentResult.platforms.linkedin as string;
+            assertOnlyAllowedUrls(linkedinText, allowedUrls);
             suggestedImagePrompt = `Uma imagem fotorrealista com iluminação cinematográfica e foco nítido, representando um conceito abstrato relacionado a "${linkedinText.substring(0, 250)}". A imagem deve ter uma estética elegante e minimalista com uma paleta de cores suaves. Não inclua pessoas ou texto na imagem.`;
         } else {
             let researchSummary: string | null = null;
@@ -216,6 +299,8 @@ export const generateContent = async (params: GenerateContentParams): Promise<Po
             if (!jsonResponse || !jsonResponse.postContent) {
                 throw new Error("Não foi possível gerar a publicação. A resposta do modelo estava vazia ou inválida.");
             }
+
+            assertOnlyAllowedUrls(jsonResponse.postContent as PlatformContent, allowedUrls);
             
             textContentResult = {
                 platform,
@@ -252,7 +337,7 @@ export const generateContent = async (params: GenerateContentParams): Promise<Po
         if (error instanceof SyntaxError) {
              throw new Error("Não foi possível gerar a publicação. A resposta da IA não era um JSON válido.");
         }
-        if (error instanceof Error && error.message.includes("encontrou informação suficiente")) {
+        if (error instanceof Error && (error.message.includes("encontrou informação suficiente") || error.message.includes("links não autorizados"))) {
             throw error;
         }
         throw new Error("Não foi possível gerar a publicação. A API pode estar indisponível ou a chave pode ser inválida.");

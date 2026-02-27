@@ -67,6 +67,12 @@ const App: React.FC = () => {
         --font-display: '${brandConfig.fonts.display.name}', serif;
         --font-body: '${brandConfig.fonts.body.name}', sans-serif;
       }
+
+      .post-loading-shell svg,
+      .post-loading-shell circle,
+      .post-loading-shell path {
+        display: none !important;
+      }
     `;
     document.head.appendChild(style);
 
@@ -496,7 +502,11 @@ const App: React.FC = () => {
                 onRandomize={handleRandomizeSources}
                 selectedSource={selectedSource}
               />
-              {isLoading && <Loader />}
+              {isLoading && (
+                <div className="post-loading-shell">
+                  <Loader />
+                </div>
+              )}
               <SinglePostResult />
             </>
           ) : (

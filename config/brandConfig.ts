@@ -3,6 +3,7 @@ import { Platform, StrategicGoal } from '../types';
 
 interface BrandConfig {
     companyName: string;
+    companyUrl: string;
     pageTitle: string;
     slogan: string;
     logoUrl: string;
@@ -20,6 +21,7 @@ interface BrandConfig {
 
 export const brandConfig: BrandConfig = {
     companyName: "Reflexões Humanizadas",
+    companyUrl: "https://www.tracosinteriores.pt",
     pageTitle: "Reflexões Humanizadas para Redes Sociais",
     slogan: "Crie publicações com a essência do design e da liderança.",
     logoUrl: "https://images.squarespace-cdn.com/content/v1/66a69965f690f044c9574bb9/668f2924-5bdd-42e8-ba87-26304c888f32/Logo_Trac%CC%A7os_Interiores_site.png?format=1500w",
@@ -64,6 +66,11 @@ const getUniversalInstructions = (): string => `
 
 **2. Strategic Brand Integration:**
     - Mention partner brands (Vibia, Kettal, Ecocero, Greenarea) only when they provide a powerful, real-world example of the post's main topic. Weave them in naturally. Do this strategically, not mechanically.
+
+**3. URL Safety (CRITICAL):**
+    - Never invent URLs, domains, newsletters, or pages.
+    - Only include links that are explicitly provided in the user content/context or system instructions.
+    - If no valid link is provided, do not include any URL in the post.
 `;
 
 const getPlatformRules = (platform: Platform): string => {
